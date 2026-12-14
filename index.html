@@ -1,0 +1,2112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kotmara Cricket League (KCL) • Official Live Scoring</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 0.65px, transparent 0.65px);
+      background-size: 18px 18px;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hide-scroll::-webkit-scrollbar { display: none; }
+    .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(1.35); } }
+    .pulse-live { animation: livePulse 1.4s infinite ease-in-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .anim-in { animation: slideUp 0.2s ease-out forwards; }
+    .arena-banner {
+      background:
+        radial-gradient(circle at 92% 12%, rgba(245, 158, 11, 0.24), transparent 44%),
+        radial-gradient(circle at 8% 92%, rgba(16, 185, 129, 0.28), transparent 48%),
+        linear-gradient(135deg, #060B16 0%, #0F172A 52%, #064E3B 100%);
+    }
+    .pitch-stripe {
+      background: repeating-linear-gradient(90deg, rgba(16,185,129,0.06) 0px, rgba(16,185,129,0.06) 18px, transparent 18px, transparent 36px);
+    }
+    .kcl-card-bg {
+      background:
+        radial-gradient(circle at 88% 15%, rgba(251, 191, 36, 0.32), transparent 50%),
+        linear-gradient(145deg, #090D16 0%, #172554 55%, #065F46 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP BROADCAST HEADER -->
+  <header class="sticky top-0 z-40 bg-[#060B16]/95 backdrop-blur-md text-white border-b border-slate-800/90 shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div onclick="switchTab('live')" class="flex items-center gap-3 min-w-0 cursor-pointer group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-emerald-500 p-[2px] shadow-lg shrink-0">
+          <div class="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center text-amber-400 group-hover:scale-105 transition">
+            <i class="fa-solid fa-trophy text-base"></i>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-sm sm:text-base tracking-tight truncate">KOTMARA CRICKET LEAGUE</h1>
+            <span class="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold shrink-0">KCL</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-live"></span> Official Live Match Center &amp; Scorer Hub
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openStadiumQrModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition" title="Stadium Stands QR Code">
+          <i class="fa-solid fa-qrcode"></i>
+          <span class="hidden md:inline">Stadium QR</span>
+        </button>
+
+        <button id="topPassBtn" onclick="switchTab('profile')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition">
+          <i class="fa-solid fa-id-badge text-emerald-400"></i>
+          <span id="topPassName" class="max-w-[95px] truncate">Player</span>
+        </button>
+
+        <div id="authActionSlot"></div>
+      </div>
+    </div>
+
+    <!-- SCORER MODE COMMAND RIBBON -->
+    <div id="scorerStrip" class="hidden bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 border-t border-emerald-600/30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 font-extrabold text-emerald-300">
+          <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-[10px]">SCORER MODE</span>
+          <span class="hidden sm:inline text-slate-300 font-medium">Authorized Control Active</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button onclick="openNewEventWizard()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-plus"></i> Start Match / Series / Tournament
+          </button>
+          <button id="addFixtureTopBtn" onclick="openScheduleFixtureModal()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold transition">
+            <i class="fa-solid fa-calendar-plus mr-1"></i>Add Fixture
+          </button>
+          <button onclick="openPinChangeModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold" title="Change Scorer PIN">
+            <i class="fa-solid fa-key text-amber-400"></i>
+          </button>
+          <button onclick="openClearAllModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 font-bold" title="Reset League Data">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIMARY NAVIGATION TABS -->
+    <nav class="bg-slate-900/95 border-t border-slate-800/80">
+      <div id="navStrip" class="max-w-7xl mx-auto px-2 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto hide-scroll"></div>
+    </nav>
+  </header>
+
+  <!-- EVENT & MATCH CONTEXT BAR (Shown only when matches exist) -->
+  <div id="matchContextBar" class="hidden bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Series / Event:</span>
+        <select id="eventPicker" onchange="selectEvent(this.value)" class="text-xs sm:text-sm font-extrabold bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-emerald-600"></select>
+      </div>
+      <div id="matchChipList" class="flex items-center gap-1.5 overflow-x-auto hide-scroll max-w-full"></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5"></main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+    <span class="font-extrabold text-slate-800">Kotmara Cricket League (KCL)</span> • Real-Time Live Scoring, ICC NRR Standings &amp; Stadium QR Broadcast
+  </footer>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toastStack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+    <div id="modalDialog" class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto anim-in"></div>
+  </div>
+
+<script>
+/* ==========================================================================
+   1. APPLICATION STATE & STORAGE ENGINE
+   ========================================================================== */
+const STORAGE_DATA = 'kcl_broadcast_v3';
+const STORAGE_AUTH = 'kcl_scorer_session_v3';
+const STORAGE_USER = 'kcl_viewer_pass_v3';
+
+let app = {
+  events: [],
+  matches: [],
+  activeEventId: null,
+  activeMatchId: null,
+  tab: 'live',
+  fixtureFilter: 'all',
+  scorecardInn: 0,
+  pin: '2006',
+  crowd: {} // { [matchId]: { count: number, cheers: Array } }
+};
+
+let isScorer = sessionStorage.getItem(STORAGE_AUTH) === '1';
+let viewerProfile = null;
+let isStadiumQrSession = false;
+
+function persist() {
+  try { localStorage.setItem(STORAGE_DATA, JSON.stringify(app)); } catch (e) {}
+}
+
+function hydrate() {
+  try {
+    const raw = localStorage.getItem(STORAGE_DATA);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        app = {
+          ...app,
+          ...parsed,
+          events: Array.isArray(parsed.events) ? parsed.events : [],
+          matches: Array.isArray(parsed.matches) ? parsed.matches : [],
+          pin: parsed.pin || '2006',
+          crowd: (parsed.crowd && typeof parsed.crowd === 'object') ? parsed.crowd : {}
+        };
+      }
+    }
+    const savedUser = localStorage.getItem(STORAGE_USER);
+    if (savedUser) viewerProfile = JSON.parse(savedUser);
+  } catch (e) {}
+  normalizeSelection();
+  inspectQrUrlParams();
+}
+
+function normalizeSelection() {
+  if (!app.events.length) {
+    app.activeEventId = null;
+    app.activeMatchId = null;
+    return;
+  }
+  if (!app.events.some(e => e.id === app.activeEventId)) {
+    app.activeEventId = app.events[app.events.length - 1].id;
+  }
+  const evMatches = app.matches.filter(m => m.eventId === app.activeEventId);
+  if (!evMatches.length) {
+    app.activeMatchId = app.matches[0]?.id || null;
+  } else if (!evMatches.some(m => m.id === app.activeMatchId)) {
+    const pick = evMatches.find(m => m.status === 'live') || evMatches.find(m => m.status === 'upcoming') || evMatches[evMatches.length - 1];
+    app.activeMatchId = pick.id;
+  }
+}
+
+function inspectQrUrlParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const mId = params.get('match');
+    if (mId) {
+      const found = app.matches.find(m => m.id === mId);
+      if (found) {
+        app.activeEventId = found.eventId;
+        app.activeMatchId = found.id;
+        app.tab = found.status === 'completed' ? 'scorecard' : 'live';
+      }
+    }
+    if (params.get('stadium') === '1') {
+      isStadiumQrSession = true;
+      const targetId = mId || app.activeMatchId || app.matches.find(m => m.status === 'live')?.id;
+      if (targetId && !sessionStorage.getItem('kcl_stand_checked_' + targetId)) {
+        sessionStorage.setItem('kcl_stand_checked_' + targetId, '1');
+        joinStadiumAudience(targetId, false);
+      }
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('storage', e => {
+  if (e.key === STORAGE_DATA && e.newValue) {
+    try {
+      const incoming = JSON.parse(e.newValue);
+      app = { ...incoming, tab: app.tab, fixtureFilter: app.fixtureFilter, scorecardInn: app.scorecardInn };
+      normalizeSelection();
+      render();
+    } catch (err) {}
+  }
+});
+
+/* ==========================================================================
+   2. UTILITIES, FORMATTERS & MODAL/TOAST HELPERS
+   ========================================================================== */
+const genId = (prefix = 'id') => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+const esc = v => v == null ? '' : String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+const normStr = v => String(v || '').trim().replace(/\s+/g, ' ');
+const teamCode = name => {
+  const words = normStr(name).split(' ');
+  if (!words[0]) return 'TBC';
+  return words.length === 1 ? words[0].slice(0, 3).toUpperCase() : words.map(w => w[0]).join('').slice(0, 4).toUpperCase();
+};
+const oversText = balls => `${Math.floor(balls / 6)}.${balls % 6}`;
+const runRate = (runs, balls) => balls > 0 ? ((runs * 6) / balls).toFixed(2) : '0.00';
+const strikeRate = (runs, balls) => balls > 0 ? ((runs / balls) * 100).toFixed(1) : '0.0';
+
+function notify(msg, tone = 'ok') {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  const styles = {
+    ok: 'bg-slate-900 text-white border-emerald-500',
+    err: 'bg-rose-950 text-white border-rose-500',
+    info: 'bg-slate-900 text-white border-amber-400',
+    wkt: 'bg-rose-700 text-white border-amber-300'
+  };
+  el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs font-bold anim-in ${styles[tone] || styles.info}`;
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2800);
+}
+
+function showModal(html, maxW = 'max-w-lg') {
+  const overlay = document.getElementById('modalOverlay');
+  const dialog = document.getElementById('modalDialog');
+  dialog.className = `bg-white rounded-3xl shadow-2xl border border-slate-200 w-full ${maxW} max-h-[92vh] overflow-y-auto anim-in`;
+  dialog.innerHTML = html;
+  overlay.classList.remove('hidden');
+}
+
+function hideModal() {
+  document.getElementById('modalOverlay').classList.add('hidden');
+}
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') hideModal();
+});
+
+function copyToClipboard(text, message = 'Copied to clipboard!') {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    notify(message, 'ok');
+  } catch (e) {
+    notify('Could not copy automatically', 'err');
+  }
+  document.body.removeChild(ta);
+}
+
+/* ==========================================================================
+   3. TEAM, SQUAD & INNINGS DATA HELPERS
+   ========================================================================== */
+function findTeam(eventId, teamId) {
+  const ev = app.events.find(e => e.id === eventId);
+  return ev?.teams.find(t => t.id === teamId) || { id: teamId, name: 'Team', shortName: 'TBC', squad: [] };
+}
+
+function registerTeamPlayer(eventId, teamId, rawName) {
+  const cleanName = normStr(rawName);
+  if (!cleanName) return '';
+  const ev = app.events.find(e => e.id === eventId);
+  const team = ev?.teams.find(t => t.id === teamId);
+  if (team) {
+    const existing = team.squad.find(p => p.toLowerCase() === cleanName.toLowerCase());
+    if (existing) return existing;
+    team.squad.push(cleanName);
+  }
+  return cleanName;
+}
+
+function createInnings(batTeamId, bowlTeamId, target = null) {
+  return {
+    battingTeamId: batTeamId,
+    bowlingTeamId: bowlTeamId,
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    target,
+    extras: { wd: 0, nb: 0, b: 0, lb: 0 },
+    freeHit: false,
+    striker: '',
+    nonStriker: '',
+    bowler: '',
+    lastBowler: '',
+    batters: [],
+    bowlers: [],
+    fow: [],
+    balls: [],
+    completed: false,
+    allOut: false
+  };
+}
+
+function ensureBatter(inn, eventId, rawName) {
+  const name = registerTeamPlayer(eventId, inn.battingTeamId, rawName);
+  let rec = inn.batters.find(b => b.name.toLowerCase() === name.toLowerCase());
+  if (!rec) {
+    rec = { name, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: 'not out' };
+    inn.batters.push(rec);
+  }
+  return rec;
+}
+
+function ensureBowler(inn, eventId, rawName) {
+  const name = registerTeamPlayer(eventId, inn.bowlingTeamId, rawName);
+  let rec = inn.bowlers.find(b => b.name.toLowerCase() === name.toLowerCase());
+  if (!rec) {
+    rec = { name, legalBalls: 0, maidens: 0, runs: 0, wickets: 0, overRuns: 0 };
+    inn.bowlers.push(rec);
+  }
+  return rec;
+}
+
+/* ==========================================================================
+   4. PIN-PROTECTED SCORER AUTHENTICATION (DEFAULT PIN: 2006)
+   ========================================================================== */
+function openScorerLoginModal() {
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-900">KCL Scorer Verification</h3>
+            <p class="text-xs text-slate-500">Enter 4-digit Scorer PIN to unlock console</p>
+          </div>
+        </div>
+        <button onclick="hideModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="verifyScorerPin(event)" class="space-y-4">
+        <input id="scorerPinField" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="••••"
+          class="w-full text-center font-mono text-2xl tracking-[0.65em] font-extrabold py-3.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-slate-50" />
+        <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-600 flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-exclamation"></i> Incorrect 4-digit Scorer PIN.
+        </p>
+        <div class="flex gap-2">
+          <button type="button" onclick="hideModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow">Enter Scorer Mode</button>
+        </div>
+      </form>
+    </div>
+  `, 'max-w-sm');
+  setTimeout(() => document.getElementById('scorerPinField')?.focus(), 50);
+}
+
+function verifyScorerPin(e) {
+  e.preventDefault();
+  const entered = document.getElementById('scorerPinField').value.trim();
+  if (entered === app.pin) {
+    isScorer = true;
+    sessionStorage.setItem(STORAGE_AUTH, '1');
+    hideModal();
+    notify('Scorer Mode Activated', 'ok');
+    render();
+  } else {
+    document.getElementById('pinErrorMsg').classList.remove('hidden');
+    document.getElementById('scorerPinField').value = '';
+  }
+}
+
+function exitScorerMode() {
+  isScorer = false;
+  sessionStorage.removeItem(STORAGE_AUTH);
+  notify('Switched to Viewer Mode', 'info');
+  render();
+}
+
+function openPinChangeModal() {
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-900">Update Scorer PIN</h3>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="updatedPinInput" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="New 4-digit PIN"
+        class="w-full text-center font-mono text-xl tracking-[0.5em] font-extrabold py-3 rounded-2xl border border-slate-300" />
+      <button onclick="applyPinChange()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Save New PIN</button>
+    </div>
+  `, 'max-w-xs');
+}
+
+function applyPinChange() {
+  const val = document.getElementById('updatedPinInput').value.trim();
+  if (!/^\d{4}$/.test(val)) return notify('Please enter 4 numeric digits', 'err');
+  app.pin = val;
+  persist();
+  hideModal();
+  notify('Scorer PIN updated to ' + val, 'ok');
+}
+
+function openClearAllModal() {
+  showModal(`
+    <div class="p-6 space-y-4">
+      <h3 class="font-extrabold text-lg text-slate-900">Reset All KCL Matches?</h3>
+      <p class="text-xs text-slate-500">This clears all tournaments, series, matches, and points tables so viewers see a clean slate.</p>
+      <div class="flex gap-2">
+        <button onclick="hideModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Cancel</button>
+        <button onclick="executeClearAll()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">Reset Everything</button>
+      </div>
+    </div>
+  `, 'max-w-sm');
+}
+
+function executeClearAll() {
+  const keepPin = app.pin;
+  app = { events: [], matches: [], activeEventId: null, activeMatchId: null, tab: 'live', fixtureFilter: 'all', scorecardInn: 0, pin: keepPin, crowd: {} };
+  persist();
+  hideModal();
+  notify('All KCL data cleared', 'info');
+  render();
+}
+
+/* ==========================================================================
+   5. EVENT CREATION WIZARD (SINGLE MATCH / SERIES / TOURNAMENT + DUAL ROSTER)
+   ========================================================================== */
+let eventDraft = {
+  type: 'match',
+  name: '',
+  venue: 'Kotmara Stadium',
+  overs: 10,
+  pps: 11,
+  seriesCount: 3,
+  rosterMode: 'dynamic',
+  teams: [{ name: '', squad: [] }, { name: '', squad: [] }]
+};
+
+function openNewEventWizard() {
+  eventDraft = {
+    type: 'match',
+    name: '',
+    venue: 'Kotmara Stadium',
+    overs: 10,
+    pps: 11,
+    seriesCount: 3,
+    rosterMode: 'dynamic',
+    teams: [{ name: '', squad: [] }, { name: '', squad: [] }]
+  };
+  renderEventWizardModal();
+}
+
+function renderEventWizardModal() {
+  const isTourney = eventDraft.type === 'tournament';
+  const isSeries = eventDraft.type === 'series';
+
+  const teamCards = eventDraft.teams.map((tm, idx) => {
+    let squadInputs = '';
+    if (eventDraft.rosterMode === 'full') {
+      const boxes = Array.from({ length: eventDraft.pps }, (_, p) => `
+        <input type="text" value="${esc(tm.squad[p] || '')}" oninput="eventDraft.teams[${idx}].squad[${p}]=this.value"
+          placeholder="Player ${p + 1}" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 focus:outline-none" />
+      `).join('');
+      squadInputs = `
+        <div class="mt-2.5 pt-2.5 border-t border-slate-200">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-[11px] font-bold text-slate-500">Playing ${eventDraft.pps} Squad</span>
+            <button type="button" onclick="populateSampleSquad(${idx})" class="text-[11px] font-extrabold text-emerald-600 hover:underline">Auto-Fill Sample XI</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">${boxes}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+          <input type="text" required value="${esc(tm.name)}" oninput="eventDraft.teams[${idx}].name=this.value"
+            placeholder="Team ${idx + 1} Name (e.g. Kotmara Royals)" class="flex-1 text-sm font-bold px-3 py-1.5 rounded-xl border border-slate-300 bg-white" />
+          ${isTourney && eventDraft.teams.length > 3 ? `<button type="button" onclick="eventDraft.teams.splice(${idx},1);renderEventWizardModal()" class="text-rose-500 px-2"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+        </div>
+        ${squadInputs}
+      </div>
+    `;
+  }).join('');
+
+  showModal(`
+    <div class="p-5 sm:p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Kotmara Cricket League Setup</span>
+          <h3 class="text-lg font-extrabold text-slate-900">Start Match, Series or Tournament</h3>
+        </div>
+        <button onclick="hideModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="createEventFromWizard(event)" class="space-y-4">
+        <!-- Format Selector -->
+        <div class="grid grid-cols-3 gap-2">
+          ${[['match','Single Match','fa-baseball-bat-ball'],['series','Bilateral Series','fa-layer-group'],['tournament','Tournament','fa-trophy']].map(([key, label, icon]) => `
+            <button type="button" onclick="changeDraftType('${key}')"
+              class="p-2.5 rounded-2xl border-2 text-center transition ${eventDraft.type === key ? 'border-emerald-600 bg-emerald-50 text-emerald-950' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              <i class="fa-solid ${icon} block mb-1 ${eventDraft.type === key ? 'text-emerald-600' : 'text-slate-400'}"></i>
+              <span class="text-xs font-extrabold">${label}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input type="text" value="${esc(eventDraft.name)}" oninput="eventDraft.name=this.value"
+            placeholder="${isTourney ? 'KCL Premier Cup 2026' : 'Match / Series Title (Optional)'}" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+          <input type="text" value="${esc(eventDraft.venue)}" oninput="eventDraft.venue=this.value"
+            placeholder="Stadium / Ground Name" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+
+        <div class="grid grid-cols-2 ${isSeries ? 'sm:grid-cols-3' : ''} gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Overs / Innings</label>
+            <input type="number" min="1" max="50" value="${eventDraft.overs}" oninput="eventDraft.overs=parseInt(this.value)||10" class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Players / Side</label>
+            <select onchange="eventDraft.pps=parseInt(this.value);renderEventWizardModal()" class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              ${[5,6,7,8,9,10,11].map(n => `<option value="${n}" ${eventDraft.pps===n?'selected':''}>${n} Players</option>`).join('')}
+            </select>
+          </div>
+          ${isSeries ? `
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Series Matches</label>
+              <select onchange="eventDraft.seriesCount=parseInt(this.value)" class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="3" ${eventDraft.seriesCount===3?'selected':''}>3 Matches</option>
+                <option value="5" ${eventDraft.seriesCount===5?'selected':''}>5 Matches</option>
+              </select>
+            </div>` : ''}
+        </div>
+
+        <!-- TWO PLAYER NAME ENTRY OPTIONS -->
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Player Name Entry Option</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="eventDraft.rosterMode='dynamic';renderEventWizardModal()"
+              class="p-3 rounded-2xl border-2 text-left transition ${eventDraft.rosterMode==='dynamic'?'border-emerald-600 bg-emerald-50/70':'border-slate-200 hover:bg-slate-50'}">
+              <div class="text-xs font-extrabold text-slate-900">1. Ask Live On-the-Fly</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">No squad data needed now—asks Striker, Non-Striker, Bowler, Catcher &amp; Next Batsman when they enter.</p>
+            </button>
+            <button type="button" onclick="eventDraft.rosterMode='full';renderEventWizardModal()"
+              class="p-3 rounded-2xl border-2 text-left transition ${eventDraft.rosterMode==='full'?'border-emerald-600 bg-emerald-50/70':'border-slate-200 hover:bg-slate-50'}">
+              <div class="text-xs font-extrabold text-slate-900">2. Fill All Players Upfront</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Enter all ${eventDraft.pps} player names for each team now for instant dropdown selection.</p>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Competing Teams (${eventDraft.teams.length})</span>
+            ${isTourney && eventDraft.teams.length < 8 ? `<button type="button" onclick="eventDraft.teams.push({name:'',squad:[]});renderEventWizardModal()" class="text-xs font-extrabold text-emerald-600">+ Add Team</button>` : ''}
+          </div>
+          <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${teamCards}</div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition">
+          Create &amp; Open Coin Toss →
+        </button>
+      </form>
+    </div>
+  `, 'max-w-xl');
+}
+
+function changeDraftType(t) {
+  eventDraft.type = t;
+  if (t === 'tournament' && eventDraft.teams.length < 3) eventDraft.teams.push({ name: '', squad: [] });
+  if (t !== 'tournament' && eventDraft.teams.length > 2) eventDraft.teams = eventDraft.teams.slice(0, 2);
+  renderEventWizardModal();
+}
+
+function populateSampleSquad(idx) {
+  const sampleLists = [
+    ['Aarav Sharma','Rohan Verma','Kabir Patel','Vihaan Nair','Aditya Rao','Siddharth Joshi','Karan Thakur','Manish Yadav','Deepak Sahu','Nikhil Tiwari','Harsh Dubey'],
+    ['Yashwant Soni','Pranav Mishra','Devansh Gupta','Ritvik Chouhan','Ankit Banjare','Saurabh Netam','Tushar Markam','Lokesh Kurrey','Gaurav Dewangan','Rahul Kashyap','Vivek Chandrakar'],
+    ['Mayank Rathore','Abhishek Patel','Rakesh Verma','Sumit Sahu','Pankaj Sinha','Dinesh Yadav','Shubham Tiwari','Ashish Kujur','Mohit Rajput','Hemant Thakur','Suraj Das'],
+    ['Naveen Ekka','Tarun Minj','Ritesh Toppo','Ajay Beck','Santosh Tigga','Vinod Lakra','Kishore Oraon','Bikash Tirkey','Pradeep Xalxo','Alok Kerketta','Sunil Dungdung']
+  ];
+  eventDraft.teams[idx].squad = sampleLists[idx % sampleLists.length].slice(0, eventDraft.pps);
+  renderEventWizardModal();
+}
+
+function createEventFromWizard(e) {
+  e.preventDefault();
+  const teams = eventDraft.teams.map((t, idx) => {
+    const nm = normStr(t.name) || `Kotmara XI ${idx + 1}`;
+    return {
+      id: genId('tm'),
+      name: nm,
+      shortName: teamCode(nm),
+      squad: (t.squad || []).map(normStr).filter(Boolean)
+    };
+  });
+
+  const ev = {
+    id: genId('ev'),
+    name: normStr(eventDraft.name) || (eventDraft.type === 'tournament' ? 'Kotmara Champions Trophy' : `${teams[0].shortName} vs ${teams[1].shortName}`),
+    type: eventDraft.type,
+    overs: Math.max(1, eventDraft.overs || 10),
+    pps: eventDraft.pps,
+    rosterMode: eventDraft.rosterMode,
+    venue: normStr(eventDraft.venue) || 'Kotmara Stadium',
+    teams
+  };
+
+  const fixtures = [];
+  const buildFixture = (teamAId, teamBId, stage) => ({
+    id: genId('m'),
+    eventId: ev.id,
+    stage,
+    venue: ev.venue,
+    status: 'upcoming',
+    teamAId,
+    teamBId,
+    overs: ev.overs,
+    pps: ev.pps,
+    rosterMode: ev.rosterMode,
+    toss: null,
+    curInn: 0,
+    innings: [],
+    result: '',
+    winnerId: null,
+    mom: null,
+    undo: []
+  });
+
+  if (ev.type === 'match') {
+    fixtures.push(buildFixture(teams[0].id, teams[1].id, 'Match 1'));
+  } else if (ev.type === 'series') {
+    for (let i = 1; i <= eventDraft.seriesCount; i++) {
+      fixtures.push(buildFixture(i % 2 ? teams[0].id : teams[1].id, i % 2 ? teams[1].id : teams[0].id, `Match ${i} of ${eventDraft.seriesCount}`));
+    }
+  } else {
+    let num = 1;
+    for (let i = 0; i < teams.length; i++) {
+      for (let j = i + 1; j < teams.length; j++) {
+        fixtures.push(buildFixture(teams[i].id, teams[j].id, `League Match ${num++}`));
+      }
+    }
+  }
+
+  app.events.push(ev);
+  app.matches.push(...fixtures);
+  app.activeEventId = ev.id;
+  app.activeMatchId = fixtures[0].id;
+  persist();
+  hideModal();
+  render();
+  openCoinTossModal(fixtures[0].id);
+}
+
+function openScheduleFixtureModal() {
+  const ev = app.events.find(e => e.id === app.activeEventId);
+  if (!ev) return;
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-900">Add Fixture to ${esc(ev.name)}</h3>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveScheduledFixture(event)" class="space-y-3">
+        <input id="fxStageInput" type="text" required value="Semi-Final / Knockout" class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="fxTeamA" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            ${ev.teams.map((t, i) => `<option value="${t.id}" ${i===0?'selected':''}>${esc(t.name)}</option>`).join('')}
+          </select>
+          <select id="fxTeamB" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            ${ev.teams.map((t, i) => `<option value="${t.id}" ${i===1?'selected':''}>${esc(t.name)}</option>`).join('')}
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Add to Fixtures</button>
+      </form>
+    </div>
+  `, 'max-w-md');
+}
+
+function saveScheduledFixture(e) {
+  e.preventDefault();
+  const ev = app.events.find(x => x.id === app.activeEventId);
+  const a = document.getElementById('fxTeamA').value;
+  const b = document.getElementById('fxTeamB').value;
+  if (a === b) return notify('Select two different teams', 'err');
+  app.matches.push({
+    id: genId('m'),
+    eventId: ev.id,
+    stage: normStr(document.getElementById('fxStageInput').value),
+    venue: ev.venue,
+    status: 'upcoming',
+    teamAId: a,
+    teamBId: b,
+    overs: ev.overs,
+    pps: ev.pps,
+    rosterMode: ev.rosterMode,
+    toss: null,
+    curInn: 0,
+    innings: [],
+    result: '',
+    winnerId: null,
+    mom: null,
+    undo: []
+  });
+  persist();
+  hideModal();
+  notify('Fixture added to schedule!', 'ok');
+  render();
+}
+
+/* ==========================================================================
+   6. TOSS & OPENING PLAYERS PROMPT (WHO CAME TO BAT & WHO CAME TO BOWL)
+   ========================================================================== */
+let tossDraft = { mId: null, winId: '', dec: 'bat', mode: 'dynamic' };
+
+function openCoinTossModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m) return;
+  const tA = findTeam(m.eventId, m.teamAId);
+  const tB = findTeam(m.eventId, m.teamBId);
+  tossDraft = {
+    mId,
+    winId: tA.id,
+    dec: 'bat',
+    mode: (tA.squad.length >= 2 && tB.squad.length >= 2) ? 'full' : m.rosterMode
+  };
+  renderCoinTossModal();
+}
+
+function renderCoinTossModal() {
+  const m = app.matches.find(x => x.id === tossDraft.mId);
+  const tA = findTeam(m.eventId, m.teamAId);
+  const tB = findTeam(m.eventId, m.teamBId);
+  const batId = tossDraft.dec === 'bat' ? tossDraft.winId : (tossDraft.winId === tA.id ? tB.id : tA.id);
+  const bowlId = batId === tA.id ? tB.id : tA.id;
+  const batTeam = findTeam(m.eventId, batId);
+  const bowlTeam = findTeam(m.eventId, bowlId);
+  const hasBatSquad = tossDraft.mode === 'full' && batTeam.squad.length >= 2;
+  const hasBowlSquad = tossDraft.mode === 'full' && bowlTeam.squad.length >= 1;
+
+  showModal(`
+    <div class="p-5 sm:p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Toss &amp; Opening Lineup</span>
+          <h3 class="text-lg font-extrabold text-slate-900">${esc(tA.name)} vs ${esc(tB.name)}</h3>
+        </div>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="startMatchAfterToss(event)" class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            ${[tA, tB].map(tm => `
+              <button type="button" onclick="tossDraft.winId='${tm.id}';renderCoinTossModal()"
+                class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition ${tossDraft.winId === tm.id ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-amber-200 text-slate-700'}">
+                ${esc(tm.name)} Won Toss
+              </button>
+            `).join('')}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="tossDraft.dec='bat';renderCoinTossModal()"
+              class="py-2 rounded-xl text-xs font-extrabold border-2 ${tossDraft.dec === 'bat' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-amber-200 text-slate-700'}">
+              Elected to Bat
+            </button>
+            <button type="button" onclick="tossDraft.dec='bowl';renderCoinTossModal()"
+              class="py-2 rounded-xl text-xs font-extrabold border-2 ${tossDraft.dec === 'bowl' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-amber-200 text-slate-700'}">
+              Elected to Bowl
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-100 p-2 rounded-xl text-xs">
+          <span class="font-bold text-slate-600 pl-1">Player Input Mode:</span>
+          <div class="flex gap-1">
+            <button type="button" onclick="tossDraft.mode='dynamic';renderCoinTossModal()" class="px-2.5 py-1 rounded-lg font-bold ${tossDraft.mode==='dynamic'?'bg-white text-emerald-700 shadow-xs':'text-slate-500'}">Type Live</button>
+            <button type="button" onclick="tossDraft.mode='full';renderCoinTossModal()" class="px-2.5 py-1 rounded-lg font-bold ${tossDraft.mode==='full'?'bg-white text-emerald-700 shadow-xs':'text-slate-500'}">Squad List</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-extrabold uppercase text-emerald-700">Who came to bat? (${esc(batTeam.name)})</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${hasBatSquad ? `
+              <select id="tossStriker" required class="text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                <option value="">Select Striker *</option>
+                ${batTeam.squad.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+              </select>
+              <select id="tossNonStriker" required class="text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                <option value="">Select Non-Striker *</option>
+                ${batTeam.squad.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+              </select>
+            ` : `
+              <input id="tossStriker" type="text" required placeholder="Enter Striker Name *" class="text-sm font-bold px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none" />
+              <input id="tossNonStriker" type="text" required placeholder="Enter Non-Striker Name *" class="text-sm font-bold px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none" />
+            `}
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-extrabold uppercase text-indigo-700">Who came to bowl? (${esc(bowlTeam.name)})</label>
+          ${hasBowlSquad ? `
+            <select id="tossBowler" required class="w-full text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+              <option value="">Select Opening Bowler *</option>
+              ${bowlTeam.squad.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+            </select>
+          ` : `
+            <input id="tossBowler" type="text" required placeholder="Enter Opening Bowler Name *" class="w-full text-sm font-bold px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none" />
+          `}
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">
+          Start Live Match Broadcast
+        </button>
+      </form>
+    </div>
+  `);
+}
+
+function startMatchAfterToss(e) {
+  e.preventDefault();
+  const m = app.matches.find(x => x.id === tossDraft.mId);
+  const striker = normStr(document.getElementById('tossStriker').value);
+  const nonStriker = normStr(document.getElementById('tossNonStriker').value);
+  const bowler = normStr(document.getElementById('tossBowler').value);
+  if (!striker || !nonStriker || !bowler || striker.toLowerCase() === nonStriker.toLowerCase()) {
+    return notify('Enter distinct Striker, Non-Striker & Bowler names', 'err');
+  }
+
+  const tA = findTeam(m.eventId, m.teamAId);
+  const tB = findTeam(m.eventId, m.teamBId);
+  const batId = tossDraft.dec === 'bat' ? tossDraft.winId : (tossDraft.winId === tA.id ? tB.id : tA.id);
+  const bowlId = batId === tA.id ? tB.id : tA.id;
+
+  const inn1 = createInnings(batId, bowlId, null);
+  inn1.striker = ensureBatter(inn1, m.eventId, striker).name;
+  inn1.nonStriker = ensureBatter(inn1, m.eventId, nonStriker).name;
+  inn1.bowler = ensureBowler(inn1, m.eventId, bowler).name;
+
+  m.status = 'live';
+  m.toss = { winId: tossDraft.winId, dec: tossDraft.dec };
+  m.innings = [inn1];
+  m.curInn = 0;
+  m.undo = [];
+  app.activeEventId = m.eventId;
+  app.activeMatchId = m.id;
+  app.tab = 'live';
+  persist();
+  hideModal();
+  notify('Match is now LIVE!', 'ok');
+  render();
+}
+
+/* ==========================================================================
+   7. LIVE BALL-BY-BALL SCORING ENGINE
+   ========================================================================== */
+function saveUndoPoint(m) {
+  if (!Array.isArray(m.undo)) m.undo = [];
+  m.undo.push(JSON.parse(JSON.stringify({
+    status: m.status,
+    curInn: m.curInn,
+    innings: m.innings,
+    result: m.result,
+    winnerId: m.winnerId,
+    mom: m.mom
+  })));
+  if (m.undo.length > 35) m.undo.shift();
+}
+
+function undoPreviousBall(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m?.undo?.length) return notify('No previous delivery to undo', 'info');
+  Object.assign(m, m.undo.pop());
+  persist();
+  notify('Previous ball reverted', 'info');
+  render();
+}
+
+function rotateBatters(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m || m.status !== 'live') return;
+  const inn = m.innings[m.curInn];
+  [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
+  persist();
+  render();
+}
+
+function scoreRuns(mId, runs) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m || m.status !== 'live') return;
+  const inn = m.innings[m.curInn];
+  if (inn.completed) return;
+
+  saveUndoPoint(m);
+  const bat = ensureBatter(inn, m.eventId, inn.striker);
+  const bw = ensureBowler(inn, m.eventId, inn.bowler);
+  const ov = oversText(inn.legalBalls + 1);
+
+  inn.runs += runs;
+  inn.legalBalls += 1;
+  inn.freeHit = false;
+  bat.runs += runs;
+  bat.balls += 1;
+  if (runs === 4) bat.fours += 1;
+  if (runs === 6) bat.sixes += 1;
+  bw.legalBalls += 1;
+  bw.runs += runs;
+  bw.overRuns += runs;
+
+  const desc = runs === 0 ? 'no run' : runs === 4 ? 'FOUR runs!' : runs === 6 ? 'SIX runs!' : `${runs} run${runs > 1 ? 's' : ''}`;
+  inn.balls.unshift({ ov, badge: String(runs), wkt: false, text: `${ov} ${bw.name} to ${bat.name}, ${desc}` });
+
+  if (runs % 2 === 1) [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
+  evaluateDeliveryEnd(m, inn, bw, true);
+}
+
+function openExtrasPopup(mId, type) {
+  const titles = { wd: 'Wide Ball (WD)', nb: 'No Ball (NB + Free Hit)', b: 'Byes (B)', lb: 'Leg Byes (LB)' };
+  const choices = type === 'nb' ? [0,1,2,3,4,6] : type === 'wd' ? [0,1,2,3,4] : [1,2,3,4];
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-900">${titles[type]}</h3>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        ${choices.map(r => `
+          <button onclick="scoreExtra('${mId}','${type}',${r});hideModal()"
+            class="py-3 rounded-2xl bg-slate-100 hover:bg-emerald-600 hover:text-white font-extrabold text-sm transition">
+            ${type.toUpperCase()} + ${r}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `, 'max-w-xs');
+}
+
+function scoreExtra(mId, type, extraRuns) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m || m.status !== 'live') return;
+  const inn = m.innings[m.curInn];
+  saveUndoPoint(m);
+
+  const bat = ensureBatter(inn, m.eventId, inn.striker);
+  const bw = ensureBowler(inn, m.eventId, inn.bowler);
+
+  if (type === 'wd' || type === 'nb') {
+    const total = 1 + extraRuns;
+    inn.runs += total;
+    if (type === 'wd') {
+      inn.extras.wd += total;
+    } else {
+      inn.extras.nb += 1;
+      inn.freeHit = true;
+      bat.runs += extraRuns;
+      bat.balls += 1;
+      if (extraRuns === 4) bat.fours += 1;
+      if (extraRuns === 6) bat.sixes += 1;
+    }
+    bw.runs += total;
+    bw.overRuns += total;
+    const ov = oversText(inn.legalBalls);
+    inn.balls.unshift({ ov, badge: `${total}${type.toUpperCase()}`, wkt: false, text: `${ov} ${bw.name} to ${bat.name}, ${type.toUpperCase()} (${total} runs)${type === 'nb' ? ' — FREE HIT!' : ''}` });
+    if (extraRuns % 2 === 1) [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
+    evaluateDeliveryEnd(m, inn, bw, false);
+  } else {
+    inn.runs += extraRuns;
+    inn.legalBalls += 1;
+    inn.freeHit = false;
+    inn.extras[type] += extraRuns;
+    bat.balls += 1;
+    bw.legalBalls += 1;
+    const ov = oversText(inn.legalBalls);
+    inn.balls.unshift({ ov, badge: `${extraRuns}${type.toUpperCase()}`, wkt: false, text: `${ov} ${bw.name} to ${bat.name}, ${extraRuns} ${type.toUpperCase()}.` });
+    if (extraRuns % 2 === 1) [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
+    evaluateDeliveryEnd(m, inn, bw, true);
+  }
+}
+
+/* WICKET + CATCHER + NEXT BATSMAN DIALOG */
+let wktDraft = { mId: null, kind: 'Caught', fielder: '', roOut: 'striker', roRuns: 0, nextBatter: '', nextSlot: 'striker' };
+
+function openDismissalModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  const inn = m.innings[m.curInn];
+  wktDraft = {
+    mId,
+    kind: inn.freeHit ? 'Run Out' : 'Caught',
+    fielder: '',
+    roOut: 'striker',
+    roRuns: 0,
+    nextBatter: '',
+    nextSlot: 'striker'
+  };
+  renderDismissalModal();
+}
+
+function renderDismissalModal() {
+  const m = app.matches.find(x => x.id === wktDraft.mId);
+  const inn = m.innings[m.curInn];
+  const batTeam = findTeam(m.eventId, inn.battingTeamId);
+  const bowlTeam = findTeam(m.eventId, inn.bowlingTeamId);
+  const willBeAllOut = (inn.wickets + 1) >= (m.pps - 1);
+  const remainingBatters = batTeam.squad.filter(p => !inn.batters.some(b => b.name.toLowerCase() === p.toLowerCase()));
+  const knownFielders = Array.from(new Set([...bowlTeam.squad, ...inn.bowlers.map(b => b.name)]));
+
+  showModal(`
+    <div class="p-5 sm:p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-extrabold text-rose-600">Wicket &amp; Next Batsman</h3>
+          <p class="text-xs text-slate-500">Bowler: <strong>${esc(inn.bowler)}</strong></p>
+        </div>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="confirmDismissal(event)" class="space-y-3.5">
+        <div class="grid grid-cols-3 gap-1.5">
+          ${['Caught','Bowled','LBW','Run Out','Stumped','Hit Wicket'].map(kind => {
+            const disabled = inn.freeHit && kind !== 'Run Out';
+            return `<button type="button" ${disabled ? 'disabled' : ''} onclick="wktDraft.kind='${kind}';renderDismissalModal()"
+              class="py-2 rounded-xl text-xs font-extrabold border-2 transition ${disabled ? 'opacity-30 border-slate-200' : wktDraft.kind === kind ? 'bg-rose-600 border-rose-600 text-white' : 'border-slate-200 text-slate-700'}">
+              ${kind}
+            </button>`;
+          }).join('')}
+        </div>
+
+        ${wktDraft.kind === 'Run Out' ? `
+          <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <select onchange="wktDraft.roOut=this.value;wktDraft.nextSlot=this.value" class="text-xs font-bold px-2.5 py-2 rounded-lg border bg-white">
+              <option value="striker">Out: ${esc(inn.striker)}</option>
+              <option value="nonStriker">Out: ${esc(inn.nonStriker)}</option>
+            </select>
+            <select onchange="wktDraft.roRuns=parseInt(this.value)" class="text-xs font-bold px-2.5 py-2 rounded-lg border bg-white">
+              <option value="0">0 Completed Runs</option>
+              <option value="1">1 Completed Run</option>
+              <option value="2">2 Completed Runs</option>
+            </select>
+          </div>` : ''}
+
+        ${['Caught','Stumped','Run Out'].includes(wktDraft.kind) ? `
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+            <label class="block text-xs font-extrabold text-amber-950">
+              ${wktDraft.kind === 'Caught' ? 'Who took the catch?' : wktDraft.kind === 'Stumped' ? 'Wicketkeeper Name' : 'Who threw / effected Run Out?'}
+            </label>
+            <input id="wktFielderInput" type="text" value="${esc(wktDraft.fielder)}" oninput="wktDraft.fielder=this.value"
+              placeholder="Enter fielder name..." class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+            <div class="flex flex-wrap gap-1">
+              ${wktDraft.kind === 'Caught' ? `<button type="button" onclick="wktDraft.fielder='${esc(inn.bowler)}';renderDismissalModal()" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">c &amp; b ${esc(inn.bowler)}</button>` : ''}
+              ${knownFielders.filter(f => f !== inn.bowler).slice(0, 6).map(f => `<button type="button" onclick="wktDraft.fielder='${esc(f)}';renderDismissalModal()" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold">${esc(f)}</button>`).join('')}
+            </div>
+          </div>` : ''}
+
+        ${!willBeAllOut ? `
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <label class="block text-xs font-extrabold text-emerald-950">Who is the next batsman? *</label>
+            <input id="wktNextBatInput" type="text" required value="${esc(wktDraft.nextBatter)}" oninput="wktDraft.nextBatter=this.value"
+              placeholder="Enter next batsman name..." class="w-full text-sm font-bold px-3 py-2 rounded-xl border-2 border-emerald-300 bg-white" />
+            ${remainingBatters.length ? `
+              <div class="flex flex-wrap gap-1">
+                ${remainingBatters.map(p => `<button type="button" onclick="wktDraft.nextBatter='${esc(p)}';document.getElementById('wktNextBatInput').value='${esc(p)}'" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-bold text-emerald-900">${esc(p)}</button>`).join('')}
+              </div>` : ''}
+          </div>` : `<div class="p-3 rounded-xl bg-rose-50 text-xs font-extrabold text-rose-800">Final wicket! Innings will close (All Out).</div>`}
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow">
+          Confirm Wicket
+        </button>
+      </form>
+    </div>
+  `);
+}
+
+function confirmDismissal(e) {
+  e.preventDefault();
+  const m = app.matches.find(x => x.id === wktDraft.mId);
+  const inn = m.innings[m.curInn];
+  const willBeAllOut = (inn.wickets + 1) >= (m.pps - 1);
+  const nextBat = normStr(document.getElementById('wktNextBatInput')?.value || wktDraft.nextBatter);
+
+  if (!willBeAllOut && !nextBat) return notify('Enter next batsman name!', 'err');
+  if (!willBeAllOut && [inn.striker.toLowerCase(), inn.nonStriker.toLowerCase()].includes(nextBat.toLowerCase())) {
+    return notify('That batsman is already at the crease!', 'err');
+  }
+
+  saveUndoPoint(m);
+  const s = ensureBatter(inn, m.eventId, inn.striker);
+  const ns = ensureBatter(inn, m.eventId, inn.nonStriker);
+  const bw = ensureBowler(inn, m.eventId, inn.bowler);
+  const fielderRaw = normStr(document.getElementById('wktFielderInput')?.value || wktDraft.fielder);
+  const fielder = fielderRaw ? registerTeamPlayer(m.eventId, inn.bowlingTeamId, fielderRaw) : '';
+  const isRunOut = wktDraft.kind === 'Run Out';
+  const completedRuns = isRunOut ? wktDraft.roRuns : 0;
+
+  inn.legalBalls += 1;
+  inn.wickets += 1;
+  inn.runs += completedRuns;
+  inn.freeHit = false;
+  s.balls += 1;
+  s.runs += completedRuns;
+  bw.legalBalls += 1;
+  bw.runs += completedRuns;
+  bw.overRuns += completedRuns;
+  if (!isRunOut) bw.wickets += 1;
+
+  const outBatter = (isRunOut && wktDraft.roOut === 'nonStriker') ? ns : s;
+  const notOutName = outBatter === s ? ns.name : s.name;
+  outBatter.out = true;
+  outBatter.dismissal =
+    wktDraft.kind === 'Caught' ? (fielder.toLowerCase() === bw.name.toLowerCase() ? `c & b ${bw.name}` : `c ${fielder || 'sub'} b ${bw.name}`) :
+    wktDraft.kind === 'Bowled' ? `b ${bw.name}` :
+    wktDraft.kind === 'LBW' ? `lbw b ${bw.name}` :
+    wktDraft.kind === 'Stumped' ? `st ${fielder || '†'} b ${bw.name}` :
+    wktDraft.kind === 'Hit Wicket' ? `hit wkt b ${bw.name}` :
+    `run out (${fielder || 'field'})`;
+
+  const ov = oversText(inn.legalBalls);
+  inn.fow.push({ w: inn.wickets, r: inn.runs, ov, bat: outBatter.name });
+  inn.balls.unshift({ ov, badge: completedRuns ? `W+${completedRuns}` : 'W', wkt: true, text: `${ov} WICKET! ${outBatter.name} ${outBatter.dismissal} (${outBatter.runs}r, ${outBatter.balls}b). Score ${inn.runs}/${inn.wickets}` });
+
+  if (!willBeAllOut) {
+    const incoming = ensureBatter(inn, m.eventId, nextBat);
+    if (wktDraft.nextSlot === 'striker') {
+      inn.striker = incoming.name;
+      inn.nonStriker = notOutName;
+    } else {
+      inn.nonStriker = incoming.name;
+      inn.striker = notOutName;
+    }
+  }
+
+  hideModal();
+  notify(`OUT! ${outBatter.name}`, 'wkt');
+  evaluateDeliveryEnd(m, inn, bw, true);
+}
+
+function evaluateDeliveryEnd(m, inn, bw, isLegal) {
+  const maxBalls = m.overs * 6;
+  const maxWickets = m.pps - 1;
+
+  if (m.curInn === 1 && inn.target && inn.runs >= inn.target) {
+    inn.completed = true;
+    concludeMatch(m);
+    return;
+  }
+  if (inn.wickets >= maxWickets) {
+    inn.completed = true;
+    inn.allOut = true;
+    closeCurrentInnings(m);
+    return;
+  }
+  if (inn.legalBalls >= maxBalls) {
+    if (isLegal && bw.overRuns === 0) bw.maidens += 1;
+    bw.overRuns = 0;
+    inn.completed = true;
+    closeCurrentInnings(m);
+    return;
+  }
+  if (isLegal && inn.legalBalls > 0 && inn.legalBalls % 6 === 0) {
+    if (bw.overRuns === 0) bw.maidens += 1;
+    bw.overRuns = 0;
+    inn.lastBowler = bw.name;
+    [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
+    persist();
+    render();
+    openBowlerPromptModal(m.id, false);
+    return;
+  }
+  persist();
+  render();
+}
+
+function openBowlerPromptModal(mId, midOver = false) {
+  const m = app.matches.find(x => x.id === mId);
+  const inn = m.innings[m.curInn];
+  const bowlTeam = findTeam(m.eventId, inn.bowlingTeamId);
+  const knownBowlers = Array.from(new Set([...inn.bowlers.map(b => b.name), ...bowlTeam.squad]));
+
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">${midOver ? 'Change Bowler' : `Over ${Math.floor(inn.legalBalls / 6)} Complete`}</span>
+          <h3 class="text-lg font-extrabold text-slate-900">Who came to bowl?</h3>
+        </div>
+        ${midOver ? `<button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>` : ''}
+      </div>
+      <form onsubmit="confirmNextBowler(event,'${mId}')" class="space-y-3">
+        <input id="bowlerPromptInput" type="text" required placeholder="Enter bowler name..."
+          class="w-full text-sm font-bold px-3.5 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none" />
+        ${knownBowlers.length ? `
+          <div class="flex flex-wrap gap-1.5">
+            ${knownBowlers.map(p => {
+              const locked = !midOver && inn.lastBowler.toLowerCase() === p.toLowerCase();
+              return `<button type="button" ${locked ? 'disabled' : ''} onclick="document.getElementById('bowlerPromptInput').value='${esc(p)}'"
+                class="px-2.5 py-1 rounded-xl text-xs font-bold border ${locked ? 'opacity-40 bg-slate-100' : 'bg-white hover:bg-indigo-600 hover:text-white border-slate-200'}">${esc(p)}</button>`;
+            }).join('')}
+          </div>` : ''}
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs">Confirm Bowler</button>
+      </form>
+    </div>
+  `, 'max-w-md');
+  setTimeout(() => document.getElementById('bowlerPromptInput')?.focus(), 50);
+}
+
+function confirmNextBowler(e, mId) {
+  e.preventDefault();
+  const m = app.matches.find(x => x.id === mId);
+  const inn = m.innings[m.curInn];
+  const nm = normStr(document.getElementById('bowlerPromptInput').value);
+  if (!nm) return;
+  inn.bowler = ensureBowler(inn, m.eventId, nm).name;
+  persist();
+  hideModal();
+  render();
+}
+
+function declareInningsClosed(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m || m.status !== 'live') return;
+  saveUndoPoint(m);
+  m.innings[m.curInn].completed = true;
+  closeCurrentInnings(m);
+}
+
+function closeCurrentInnings(m) {
+  if (m.curInn === 0) {
+    persist();
+    render();
+    openSecondInningsModal(m.id);
+  } else {
+    concludeMatch(m);
+  }
+}
+
+function openSecondInningsModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  const inn1 = m.innings[0];
+  const target = inn1.runs + 1;
+  const chaseTeam = findTeam(m.eventId, inn1.bowlingTeamId);
+  const defTeam = findTeam(m.eventId, inn1.battingTeamId);
+
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="p-4 rounded-2xl bg-slate-900 text-white">
+        <span class="text-[10px] font-extrabold uppercase text-amber-400">Innings Break</span>
+        <h3 class="text-lg font-extrabold">${esc(chaseTeam.name)} need <span class="text-emerald-400">${target} runs</span> to win</h3>
+      </div>
+      <form onsubmit="launchSecondInnings(event,'${mId}')" class="space-y-3">
+        <label class="block text-xs font-extrabold text-emerald-700">Who came to bat? (${esc(chaseTeam.name)})</label>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="inn2Striker" type="text" required list="chaseList" placeholder="Striker *" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="inn2NonStriker" type="text" required list="chaseList" placeholder="Non-Striker *" class="text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <datalist id="chaseList">${chaseTeam.squad.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+
+        <label class="block text-xs font-extrabold text-indigo-700">Who came to bowl? (${esc(defTeam.name)})</label>
+        <input id="inn2Bowler" type="text" required list="defList" placeholder="Opening Bowler *" class="w-full text-sm font-bold px-3 py-2 rounded-xl border border-slate-300" />
+        <datalist id="defList">${defTeam.squad.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">Start 2nd Innings</button>
+      </form>
+    </div>
+  `);
+}
+
+function launchSecondInnings(e, mId) {
+  e.preventDefault();
+  const m = app.matches.find(x => x.id === mId);
+  const inn1 = m.innings[0];
+  const s = normStr(document.getElementById('inn2Striker').value);
+  const ns = normStr(document.getElementById('inn2NonStriker').value);
+  const bw = normStr(document.getElementById('inn2Bowler').value);
+  if (!s || !ns || !bw || s.toLowerCase() === ns.toLowerCase()) return notify('Enter valid distinct player names', 'err');
+
+  const inn2 = createInnings(inn1.bowlingTeamId, inn1.battingTeamId, inn1.runs + 1);
+  inn2.striker = ensureBatter(inn2, m.eventId, s).name;
+  inn2.nonStriker = ensureBatter(inn2, m.eventId, ns).name;
+  inn2.bowler = ensureBowler(inn2, m.eventId, bw).name;
+
+  m.innings.push(inn2);
+  m.curInn = 1;
+  persist();
+  hideModal();
+  notify('2nd Innings Chase Underway!', 'ok');
+  render();
+}
+
+function concludeMatch(m) {
+  const inn1 = m.innings[0];
+  const inn2 = m.innings[1];
+  const t1 = findTeam(m.eventId, inn1.battingTeamId);
+  const t2 = findTeam(m.eventId, inn2.battingTeamId);
+
+  if (inn2.runs > inn1.runs) {
+    const w = (m.pps - 1) - inn2.wickets;
+    m.result = `${t2.name} won by ${w} wicket${w === 1 ? '' : 's'}`;
+    m.winnerId = t2.id;
+  } else if (inn1.runs > inn2.runs) {
+    const r = inn1.runs - inn2.runs;
+    m.result = `${t1.name} won by ${r} run${r === 1 ? '' : 's'}`;
+    m.winnerId = t1.id;
+  } else {
+    m.result = 'Match Tied!';
+    m.winnerId = null;
+  }
+
+  const impact = {};
+  [inn1, inn2].forEach(inn => {
+    inn.batters.forEach(b => impact[b.name] = (impact[b.name] || 0) + b.runs + b.fours + b.sixes * 2);
+    inn.bowlers.forEach(bw => impact[bw.name] = (impact[bw.name] || 0) + bw.wickets * 25 + bw.maidens * 8);
+  });
+  m.mom = Object.entries(impact).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  m.status = 'completed';
+  persist();
+  render();
+  notify(`MATCH RESULT: ${m.result}`, 'ok');
+}
+
+function openRenameActiveModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  const inn = m.innings[m.curInn];
+  showModal(`
+    <div class="p-6 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-900">Edit Active Player Names</h3>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveRenamedActive(event,'${mId}')" class="space-y-2.5">
+        <input id="rnStriker" type="text" required value="${esc(inn.striker)}" class="w-full text-sm font-bold px-3 py-2 rounded-xl border" />
+        <input id="rnNonStriker" type="text" required value="${esc(inn.nonStriker)}" class="w-full text-sm font-bold px-3 py-2 rounded-xl border" />
+        <input id="rnBowler" type="text" required value="${esc(inn.bowler)}" class="w-full text-sm font-bold px-3 py-2 rounded-xl border" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Update Names</button>
+      </form>
+    </div>
+  `, 'max-w-sm');
+}
+
+function saveRenamedActive(e, mId) {
+  e.preventDefault();
+  const m = app.matches.find(x => x.id === mId);
+  const inn = m.innings[m.curInn];
+  const s = normStr(document.getElementById('rnStriker').value);
+  const ns = normStr(document.getElementById('rnNonStriker').value);
+  const bw = normStr(document.getElementById('rnBowler').value);
+  const b1 = inn.batters.find(b => b.name === inn.striker);
+  if (b1 && s) { b1.name = registerTeamPlayer(m.eventId, inn.battingTeamId, s); inn.striker = b1.name; }
+  const b2 = inn.batters.find(b => b.name === inn.nonStriker);
+  if (b2 && ns) { b2.name = registerTeamPlayer(m.eventId, inn.battingTeamId, ns); inn.nonStriker = b2.name; }
+  const bwObj = inn.bowlers.find(b => b.name === inn.bowler);
+  if (bwObj && bw) { bwObj.name = registerTeamPlayer(m.eventId, inn.bowlingTeamId, bw); inn.bowler = bwObj.name; }
+  persist();
+  hideModal();
+  render();
+}
+
+/* ==========================================================================
+   8. ICC NET RUN RATE (NRR) POINTS TABLE & TOURNAMENT LEADERBOARDS
+   ========================================================================== */
+function calculateStandings(eventId) {
+  const ev = app.events.find(e => e.id === eventId);
+  if (!ev) return [];
+  const table = {};
+  ev.teams.forEach(t => {
+    table[t.id] = { id: t.id, name: t.name, short: t.shortName, m: 0, w: 0, l: 0, t: 0, pts: 0, rf: 0, of: 0, ra: 0, oa: 0, nrr: 0 };
+  });
+
+  app.matches.filter(m => m.eventId === eventId && m.status === 'completed' && m.innings.length === 2).forEach(m => {
+    const i1 = m.innings[0];
+    const i2 = m.innings[1];
+    const r1 = table[i1.battingTeamId];
+    const r2 = table[i2.battingTeamId];
+    if (!r1 || !r2) return;
+
+    r1.m += 1;
+    r2.m += 1;
+    const o1 = i1.allOut ? m.overs : (i1.legalBalls / 6);
+    const o2 = i2.allOut ? m.overs : (i2.legalBalls / 6);
+
+    r1.rf += i1.runs; r1.of += o1; r1.ra += i2.runs; r1.oa += o2;
+    r2.rf += i2.runs; r2.of += o2; r2.ra += i1.runs; r2.oa += o1;
+
+    if (m.winnerId === r1.id) { r1.w += 1; r1.pts += 2; r2.l += 1; }
+    else if (m.winnerId === r2.id) { r2.w += 1; r2.pts += 2; r1.l += 1; }
+    else { r1.t += 1; r2.t += 1; r1.pts += 1; r2.pts += 1; }
+  });
+
+  return Object.values(table)
+    .map(r => ({ ...r, nrr: (r.of > 0 ? r.rf / r.of : 0) - (r.oa > 0 ? r.ra / r.oa : 0) }))
+    .sort((a, b) => b.pts - a.pts || b.w - a.w || b.nrr - a.nrr);
+}
+
+function calculateLeaders(eventId) {
+  const batters = {};
+  const bowlers = {};
+  app.matches.filter(m => (!eventId || m.eventId === eventId) && m.status !== 'upcoming').forEach(m => {
+    m.innings.forEach(inn => {
+      const bt = findTeam(m.eventId, inn.battingTeamId);
+      const bwt = findTeam(m.eventId, inn.bowlingTeamId);
+      inn.batters.forEach(b => {
+        const key = b.name.toLowerCase();
+        if (!batters[key]) batters[key] = { name: b.name, team: bt.shortName, inn: 0, r: 0, b: 0, f4: 0, f6: 0, hs: 0 };
+        batters[key].inn += 1;
+        batters[key].r += b.runs;
+        batters[key].b += b.balls;
+        batters[key].f4 += b.fours;
+        batters[key].f6 += b.sixes;
+        if (b.runs > batters[key].hs) batters[key].hs = b.runs;
+      });
+      inn.bowlers.forEach(bw => {
+        const key = bw.name.toLowerCase();
+        if (!bowlers[key]) bowlers[key] = { name: bw.name, team: bwt.shortName, inn: 0, w: 0, r: 0, lb: 0 };
+        bowlers[key].inn += 1;
+        bowlers[key].w += bw.wickets;
+        bowlers[key].r += bw.runs;
+        bowlers[key].lb += bw.legalBalls;
+      });
+    });
+  });
+
+  return {
+    topRuns: Object.values(batters).sort((a, b) => b.r - a.r || a.b - b.b),
+    topWickets: Object.values(bowlers).sort((a, b) => b.w - a.w || a.r - b.r)
+  };
+}
+
+/* ==========================================================================
+   9. SHARE SCORECARD, MATCH SUMMARY SCREENSHOT & STADIUM STANDS QR
+   ========================================================================== */
+function getMatchCrowd(m) {
+  if (!app.crowd[m.id]) {
+    const balls = m.innings.reduce((acc, i) => acc + i.legalBalls, 0);
+    app.crowd[m.id] = { count: 140 + balls * 3, cheers: [] };
+  }
+  return app.crowd[m.id];
+}
+
+function joinStadiumAudience(mId, showToast = true) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m) return;
+  getMatchCrowd(m).count += 1;
+  isStadiumQrSession = true;
+  persist();
+  if (showToast) {
+    notify('Checked in via Stadium Stands QR!', 'ok');
+    render();
+  }
+}
+
+function postCrowdCheer(mId, emoji, label) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m) return;
+  const crowd = getMatchCrowd(m);
+  crowd.cheers.unshift({ emoji, label, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+  if (crowd.cheers.length > 8) crowd.cheers.pop();
+  persist();
+  render();
+}
+
+function liveMatchUrl(mId = null) {
+  const base = window.location.href.split('?')[0].split('#')[0];
+  return mId ? `${base}?match=${encodeURIComponent(mId)}&stadium=1` : `${base}?stadium=1`;
+}
+
+function formatScorecardText(m) {
+  const ev = app.events.find(e => e.id === m.eventId);
+  const lines = [
+    `🏏 *KOTMARA CRICKET LEAGUE (KCL)*`,
+    `🏆 ${ev?.name || 'KCL'} • ${m.stage}`,
+    `━━━━━━━━━━━━━━━━━━`
+  ];
+  m.innings.forEach((inn, i) => {
+    const bt = findTeam(m.eventId, inn.battingTeamId);
+    lines.push(`\n*${i + 1}${i === 0 ? 'st' : 'nd'} Inn: ${bt.name}* — *${inn.runs}/${inn.wickets}* (${oversText(inn.legalBalls)}/${m.overs} Ov)`);
+    const topB = [...inn.batters].sort((a, b) => b.runs - a.runs).slice(0, 3);
+    if (topB.length) lines.push(`Bat: ` + topB.map(b => `${b.name} ${b.runs}${!b.out ? '*' : ''}(${b.balls})`).join(' | '));
+    const topW = [...inn.bowlers].sort((a, b) => b.wickets - a.wickets).slice(0, 2);
+    if (topW.length) lines.push(`Bowl: ` + topW.map(w => `${w.name} ${w.wickets}/${w.runs}`).join(' | '));
+  });
+  if (m.status === 'completed') lines.push(`\n🏅 *RESULT:* ${m.result}`);
+  lines.push(`\n📲 Live Scoreboard: ${liveMatchUrl(m.id)}`);
+  return lines.join('\n');
+}
+
+function openShareScorecardModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m) return;
+  const text = formatScorecardText(m);
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Share Official Scorecard</h3>
+          <p class="text-xs text-slate-500">Copy formatted summary or share directly to WhatsApp</p>
+        </div>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <textarea id="shareScoreTextArea" rows="8" readonly class="w-full text-xs font-mono bg-slate-950 text-emerald-300 p-3.5 rounded-2xl">${esc(text)}</textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="copyToClipboard(document.getElementById('shareScoreTextArea').value,'Scorecard copied!')" class="py-2.5 rounded-xl bg-slate-900 text-white font-extrabold text-xs">
+          <i class="fa-regular fa-copy mr-1"></i>Copy Scorecard
+        </button>
+        <a href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs text-center">
+          <i class="fa-brands fa-whatsapp mr-1"></i>Share on WhatsApp
+        </a>
+      </div>
+    </div>
+  `);
+}
+
+function paintMatchSummaryPoster(canvas, m) {
+  const ev = app.events.find(e => e.id === m.eventId);
+  const tA = findTeam(m.eventId, m.teamAId);
+  const tB = findTeam(m.eventId, m.teamBId);
+  canvas.width = 960;
+  canvas.height = 1120;
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 960, 1120);
+  bg.addColorStop(0, '#060B16');
+  bg.addColorStop(0.55, '#0F172A');
+  bg.addColorStop(1, '#064E3B');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 960, 1120);
+
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 28, 904, 1064);
+
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('KOTMARA CRICKET LEAGUE (KCL)', 60, 88);
+
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`${ev?.name || 'KCL'} • ${m.stage} • ${m.venue}`, 60, 120);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 35px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`${tA.name}  vs  ${tB.name}`, 60, 182);
+
+  let y = 215;
+  [0, 1].forEach(idx => {
+    const inn = m.innings[idx];
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
+    ctx.fillRect(60, y, 840, 315);
+
+    if (!inn) {
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${(idx === 0 ? tA : tB).name} — Yet to Bat`, 90, y + 65);
+      y += 338;
+      return;
+    }
+
+    const bt = findTeam(m.eventId, inn.battingTeamId);
+    ctx.fillStyle = '#34D399';
+    ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`${idx + 1}${idx === 0 ? 'ST' : 'ND'} INNINGS`, 90, y + 42);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(bt.name, 90, y + 80);
+
+    ctx.textAlign = 'right';
+    ctx.font = '800 40px "JetBrains Mono", monospace';
+    ctx.fillText(`${inn.runs}/${inn.wickets}`, 870, y + 68);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '700 19px "JetBrains Mono", monospace';
+    ctx.fillText(`(${oversText(inn.legalBalls)}/${m.overs} Ov • RR ${runRate(inn.runs, inn.legalBalls)})`, 870, y + 98);
+    ctx.textAlign = 'left';
+
+    const topB = [...inn.batters].sort((a, b) => b.runs - a.runs).slice(0, 3);
+    const topW = [...inn.bowlers].sort((a, b) => b.wickets - a.wickets).slice(0, 3);
+    topB.forEach((b, i) => {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${b.name}${!b.out ? '*' : ''}  —  ${b.runs} (${b.balls})`, 90, y + 152 + i * 44);
+    });
+    topW.forEach((w, i) => {
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${w.name}  —  ${w.wickets}/${w.runs} (${oversText(w.legalBalls)})`, 510, y + 152 + i * 44);
+    });
+
+    y += 338;
+  });
+
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+  ctx.fillRect(60, 910, 680, 145);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(m.status === 'completed' ? m.result.toUpperCase() : 'LIVE MATCH SUMMARY', 86, 968);
+  ctx.fillStyle = '#FCD34D';
+  ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(m.mom ? `⭐ Star Performer: ${m.mom}` : 'Scan QR on right for Live Scoreboard', 86, 1012);
+
+  const miniQr = document.createElement('canvas');
+  paintQrCode(miniQr, liveMatchUrl(m.id), 145);
+  ctx.drawImage(miniQr, 755, 910, 145, 145);
+}
+
+function openSummaryPosterModal(mId) {
+  const m = app.matches.find(x => x.id === mId);
+  if (!m) return;
+  showModal(`
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Match Summary Screenshot</h3>
+          <p class="text-xs text-slate-500">High-resolution graphic with embedded Stadium QR</p>
+        </div>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="bg-slate-950 p-2.5 rounded-2xl flex justify-center">
+        <canvas id="summaryPosterCanvas" class="w-full max-w-[320px] h-auto rounded-xl"></canvas>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="downloadCanvasPng('summaryPosterCanvas','KCL-Match-Summary-${m.id}.png')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">
+          <i class="fa-solid fa-download mr-1"></i>Download PNG
+        </button>
+        <button onclick="shareCanvasImage('summaryPosterCanvas','${m.id}')" class="py-2.5 rounded-xl bg-slate-900 text-white font-extrabold text-xs">
+          <i class="fa-solid fa-share-nodes mr-1 text-amber-400"></i>Share Screenshot
+        </button>
+      </div>
+    </div>
+  `);
+  setTimeout(() => {
+    const cvs = document.getElementById('summaryPosterCanvas');
+    if (cvs) paintMatchSummaryPoster(cvs, m);
+  }, 40);
+}
+
+function downloadCanvasPng(canvasId, filename) {
+  const cvs = document.getElementById(canvasId);
+  if (!cvs) return;
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = cvs.toDataURL('image/png');
+  link.click();
+  notify('Image downloaded!', 'ok');
+}
+
+function shareCanvasImage(canvasId, mId) {
+  const cvs = document.getElementById(canvasId);
+  const m = app.matches.find(x => x.id === mId);
+  if (!cvs || !m) return;
+  cvs.toBlob(blob => {
+    if (blob && navigator.canShare) {
+      const file = new File([blob], 'KCL-Match-Summary.png', { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ title: 'KCL Match Summary', text: formatScorecardText(m), files: [file] }).catch(() => {});
+        return;
+      }
+    }
+    downloadCanvasPng(canvasId, `KCL-Match-Summary-${mId}.png`);
+  });
+}
+
+function paintQrCode(canvas, url, size = 200) {
+  if (!canvas) return;
+  if (typeof window.QRious === 'function') {
+    new window.QRious({ element: canvas, value: url, size, background: '#FFFFFF', foreground: '#060B16', level: 'M' });
+  } else {
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#060B16';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('KCL LIVE QR', 45, size / 2);
+  }
+}
+
+function openStadiumQrModal(mId = null) {
+  const m = app.matches.find(x => x.id === (mId || app.activeMatchId)) || app.matches.find(x => x.status === 'live') || app.matches[0] || null;
+  const qrUrl = liveMatchUrl(m?.id || null);
+  const tA = m ? findTeam(m.eventId, m.teamAId) : null;
+  const tB = m ? findTeam(m.eventId, m.teamBId) : null;
+  const crowdCount = m ? getMatchCrowd(m).count : 0;
+
+  showModal(`
+    <div class="p-5 sm:p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Stadium Stands Live QR</h3>
+          <p class="text-xs text-slate-500">Mounted on stadium stands for spectators to scan &amp; follow live</p>
+        </div>
+        <button onclick="hideModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="arena-banner rounded-3xl p-5 text-white text-center border-2 border-amber-400/50 shadow-xl space-y-3">
+        <!-- Stadium Floodlights & Tiered Stand Illustration -->
+        <svg viewBox="0 0 400 72" class="w-full h-16 mx-auto opacity-90">
+          <line x1="45" y1="62" x2="45" y2="14" stroke="#94A3B8" stroke-width="3" />
+          <rect x="28" y="6" width="34" height="12" rx="3" fill="#F8FAFC" />
+          <line x1="355" y1="62" x2="355" y2="14" stroke="#94A3B8" stroke-width="3" />
+          <rect x="338" y="6" width="34" height="12" rx="3" fill="#F8FAFC" />
+          <path d="M 20 62 Q 200 26 380 62" fill="none" stroke="#334155" stroke-width="12" stroke-linecap="round" />
+          <path d="M 15 68 Q 200 54 385 68" fill="none" stroke="#10B981" stroke-width="3" stroke-dasharray="8 5" />
+        </svg>
+
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider">
+          STADIUM STANDS LIVE DISPLAY
+        </span>
+        <h4 class="text-base sm:text-lg font-extrabold">${m ? `${esc(tA.name)} vs ${esc(tB.name)}` : 'KOTMARA CRICKET LEAGUE (KCL)'}</h4>
+        <p class="text-xs text-emerald-300">Scan QR with your phone camera to watch real-time ball-by-ball scores</p>
+
+        <div class="inline-block bg-white p-3 rounded-2xl border-4 border-amber-400 shadow-lg">
+          <canvas id="stadiumQrCanvas" width="200" height="200" class="block"></canvas>
+        </div>
+
+        ${m ? `<div class="text-[11px] font-mono text-slate-300">Live Stadium Audience: <strong class="text-amber-300">${crowdCount.toLocaleString()}</strong></div>` : ''}
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="copyToClipboard('${esc(qrUrl)}','Stadium Stand Link copied!')" class="py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">
+            Copy Stand Link
+          </button>
+          ${m
+            ? `<button onclick="joinStadiumAudience('${m.id}',true);hideModal()" class="py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Simulate QR Scan</button>`
+            : `<button onclick="downloadCanvasPng('stadiumQrCanvas','KCL-Stadium-Stand-QR.png')" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">Download QR</button>`}
+        </div>
+      </div>
+    </div>
+  `, 'max-w-md');
+  setTimeout(() => paintQrCode(document.getElementById('stadiumQrCanvas'), qrUrl, 200), 40);
+}
+
+/* ==========================================================================
+   10. VIEWER PROFILE ("MAKE PROFILE" + DIGITAL PASS)
+   ========================================================================== */
+function saveViewerProfile(e) {
+  e.preventDefault();
+  const name = normStr(document.getElementById('profName').value);
+  if (!name) return notify('Please enter your player name', 'err');
+  viewerProfile = {
+    name,
+    role: document.getElementById('profRole').value,
+    jersey: document.getElementById('profJersey').value || '18',
+    team: normStr(document.getElementById('profTeam').value) || 'Kotmara XI',
+    kclId: viewerProfile?.kclId || `KCL-${Math.floor(100000 + Math.random() * 900000)}`
+  };
+  localStorage.setItem(STORAGE_USER, JSON.stringify(viewerProfile));
+  notify('KCL Player Profile Saved!', 'ok');
+  render();
+}
+
+function removeViewerProfile() {
+  viewerProfile = null;
+  localStorage.removeItem(STORAGE_USER);
+  notify('Profile removed', 'info');
+  render();
+}
+
+function lookupCareerStats(playerName) {
+  const key = normStr(playerName).toLowerCase();
+  const matchesSet = new Set();
+  let runs = 0, balls = 0, wickets = 0;
+  app.matches.filter(m => m.status !== 'upcoming').forEach(m => {
+    m.innings.forEach(inn => {
+      inn.batters.forEach(b => {
+        if (b.name.toLowerCase() === key) { matchesSet.add(m.id); runs += b.runs; balls += b.balls; }
+      });
+      inn.bowlers.forEach(bw => {
+        if (bw.name.toLowerCase() === key) { matchesSet.add(m.id); wickets += bw.wickets; }
+      });
+    });
+  });
+  return { matches: matchesSet.size, runs, balls, wickets };
+}
+
+/* ==========================================================================
+   11. VIEW RENDERERS
+   ========================================================================== */
+function switchTab(tab) {
+  app.tab = tab;
+  render();
+}
+
+function selectEvent(evId) {
+  app.activeEventId = evId;
+  normalizeSelection();
+  persist();
+  render();
+}
+
+function openMatchView(mId, targetTab = null) {
+  app.activeMatchId = mId;
+  const m = app.matches.find(x => x.id === mId);
+  if (m) app.activeEventId = m.eventId;
+  if (targetTab) app.tab = targetTab;
+  persist();
+  render();
+}
+
+function render() {
+  // Top Profile Button
+  const topPass = document.getElementById('topPassBtn');
+  if (viewerProfile) {
+    topPass.classList.remove('hidden');
+    document.getElementById('topPassName').textContent = viewerProfile.name;
+  } else {
+    topPass.classList.add('hidden');
+  }
+
+  // Scorer Ribbon & Login Button
+  document.getElementById('scorerStrip').classList.toggle('hidden', !isScorer);
+  document.getElementById('addFixtureTopBtn').classList.toggle('hidden', !app.events.length);
+  document.getElementById('authActionSlot').innerHTML = isScorer
+    ? `<button onclick="exitScorerMode()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-extrabold transition">Exit Scorer</button>`
+    : `<button onclick="openScorerLoginModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition"><i class="fa-solid fa-lock mr-1.5"></i>Scorer Login</button>`;
+
+  // Navigation Tabs
+  const liveCount = app.matches.filter(m => m.status === 'live').length;
+  const upcomingCount = app.matches.filter(m => m.status === 'upcoming').length;
+  const resultsCount = app.matches.filter(m => m.status === 'completed').length;
+
+  const navItems = [
+    ['live', 'Live Matches', 'fa-tower-broadcast', liveCount],
+    ['fixtures', 'Fixtures', 'fa-calendar-days', app.matches.length],
+    ['upcoming', 'Upcoming Matches', 'fa-clock', upcomingCount],
+    ['results', 'Results', 'fa-flag-checkered', resultsCount],
+    ['scorecard', 'Full Scorecard', 'fa-table-list', 0],
+    ['points', 'Points Table', 'fa-ranking-star', 0],
+    ['leaders', 'Leaderboards', 'fa-medal', 0],
+    ['profile', 'Make Profile', 'fa-id-card', 0]
+  ];
+
+  document.getElementById('navStrip').innerHTML = navItems.map(([id, label, icon, badge]) => `
+    <button onclick="switchTab('${id}')"
+      class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1.5 ${app.tab === id ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800'}">
+      <i class="fa-solid ${icon}"></i>
+      <span>${label}</span>
+      ${badge > 0 ? `<span class="px-1.5 rounded-full text-[10px] ${app.tab === id ? 'bg-slate-950 text-white' : 'bg-slate-700 text-slate-200'}">${badge}</span>` : ''}
+    </button>
+  `).join('');
+
+  // Context Bar
+  const ctxBar = document.getElementById('matchContextBar');
+  if (!app.events.length || app.tab === 'profile') {
+    ctxBar.classList.add('hidden');
+  } else {
+    ctxBar.classList.remove('hidden');
+    document.getElementById('eventPicker').innerHTML = app.events.map(e => `<option value="${e.id}" ${e.id === app.activeEventId ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
+    document.getElementById('matchChipList').innerHTML = app.matches.filter(m => m.eventId === app.activeEventId).map(m => {
+      const a = findTeam(m.eventId, m.teamAId);
+      const b = findTeam(m.eventId, m.teamBId);
+      return `<button onclick="openMatchView('${m.id}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border whitespace-nowrap transition ${m.id === app.activeMatchId ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${esc(a.shortName)} vs ${esc(b.shortName)}</button>`;
+    }).join('');
+  }
+
+  // Main Viewport
+  const main = document.getElementById('appMain');
+  if (app.tab === 'live') main.innerHTML = renderLiveScreen();
+  else if (app.tab === 'fixtures') main.innerHTML = renderFixturesScreen();
+  else if (app.tab === 'upcoming') main.innerHTML = renderStatusListScreen('upcoming', 'Upcoming KCL Matches', 'No upcoming matches scheduled right now.');
+  else if (app.tab === 'results') main.innerHTML = renderStatusListScreen('completed', 'Completed Match Results', 'No completed matches yet.');
+  else if (app.tab === 'scorecard') main.innerHTML = renderScorecardScreen();
+  else if (app.tab === 'points') main.innerHTML = renderPointsScreen();
+  else if (app.tab === 'leaders') main.innerHTML = renderLeadersScreen();
+  else main.innerHTML = renderProfileScreen();
+}
+
+function emptyStateView(title, subtitle, icon = 'fa-baseball-bat-ball') {
+  return `
+    <div class="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center max-w-xl mx-auto my-4 shadow-sm pitch-stripe">
+      <div class="w-14 h-14 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-xl mx-auto mb-3 shadow">
+        <i class="fa-solid ${icon}"></i>
+      </div>
+      <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold uppercase tracking-wider">
+        Kotmara Cricket League (KCL)
+      </span>
+      <h2 class="text-xl font-extrabold text-slate-900 mt-2.5 mb-1.5">${esc(title)}</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mb-5">${esc(subtitle)}</p>
+      ${isScorer
+        ? `<button onclick="openNewEventWizard()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow">+ Start Match / Series / Tournament</button>`
+        : `<div class="flex flex-wrap justify-center gap-2">
+            <button onclick="switchTab('profile')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Make Player Profile</button>
+            <button onclick="openScorerLoginModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold">Scorer Login</button>
+          </div>`}
+    </div>
+  `;
+}
+
+function renderLiveScreen() {
+  const liveList = app.matches.filter(m => m.status === 'live');
+  const m = app.matches.find(x => x.id === app.activeMatchId && x.status === 'live') || liveList[0];
+
+  if (!m) {
+    const nextUp = app.matches.find(x => x.status === 'upcoming');
+    if (nextUp && isScorer) {
+      const a = findTeam(nextUp.eventId, nextUp.teamAId);
+      const b = findTeam(nextUp.eventId, nextUp.teamBId);
+      return `
+        <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center max-w-lg mx-auto my-4 space-y-4 shadow-sm">
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Scheduled &amp; Ready</span>
+          <h2 class="text-xl font-extrabold text-slate-900">${esc(a.name)} vs ${esc(b.name)}</h2>
+          <p class="text-xs text-slate-500">${esc(nextUp.venue)} • ${nextUp.overs} Overs</p>
+          <button onclick="openCoinTossModal('${nextUp.id}')" class="px-6 py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow">
+            Conduct Coin Toss &amp; Go Live
+          </button>
+        </div>`;
+    }
+    return emptyStateView(
+      'No Live Match in Progress',
+      'Nothing is live for viewers yet. As soon as a KCL scorer starts a match, real-time scores, commentary, and live crowd stats appear here.',
+      'fa-tower-broadcast'
+    );
+  }
+
+  const ev = app.events.find(e => e.id === m.eventId);
+  const inn = m.innings[m.curInn];
+  const bt = findTeam(m.eventId, inn.battingTeamId);
+  const bwt = findTeam(m.eventId, inn.bowlingTeamId);
+  const sObj = inn.batters.find(b => b.name === inn.striker) || { name: inn.striker, runs: 0, balls: 0, fours: 0, sixes: 0 };
+  const nsObj = inn.batters.find(b => b.name === inn.nonStriker) || { name: inn.nonStriker, runs: 0, balls: 0, fours: 0, sixes: 0 };
+  const bwObj = inn.bowlers.find(b => b.name === inn.bowler) || { name: inn.bowler, legalBalls: 0, maidens: 0, runs: 0, wickets: 0 };
+  const crowd = getMatchCrowd(m);
+  const ballsLeft = Math.max(0, m.overs * 6 - inn.legalBalls);
+  const runsNeeded = inn.target ? Math.max(0, inn.target - inn.runs) : null;
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- LEFT: BROADCAST SCOREBOARD -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="arena-banner text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-extrabold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500 pulse-live"></span>LIVE
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">
+                <i class="fa-solid fa-users mr-1"></i>${crowd.count.toLocaleString()} Live Audience
+              </span>
+            </div>
+            <span class="text-xs text-slate-400 font-medium">${esc(ev?.name || 'KCL')} • ${esc(m.stage)}</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${esc(bt.shortName)} Batting vs ${esc(bwt.name)}</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(bt.name)}</h2>
+            </div>
+            <div class="sm:text-right tabular">
+              <div class="font-mono text-4xl sm:text-5xl font-extrabold">${inn.runs}<span class="text-emerald-400">/${inn.wickets}</span></div>
+              <div class="text-xs font-bold text-slate-300 mt-1">
+                Overs: <strong class="text-white">${oversText(inn.legalBalls)}</strong>/${m.overs} • CRR: <strong class="text-emerald-400">${runRate(inn.runs, inn.legalBalls)}</strong>
+              </div>
+            </div>
+          </div>
+
+          ${m.curInn === 1 && inn.target ? `
+            <div class="mt-4 pt-3 border-t border-white/10 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-amber-300">Need <strong>${runsNeeded}</strong> runs from <strong>${ballsLeft}</strong> balls</span>
+                <span>Target: ${inn.target} • RRR: ${ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(2) : '0.00'}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-400 transition-all" style="width:${Math.min(100, Math.round((inn.runs / inn.target) * 100))}%"></div>
+              </div>
+            </div>` : ''}
+
+          <!-- THREE ACTION BUTTONS: SHARE SCORECARD, SUMMARY SCREENSHOT, STADIUM QR -->
+          <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="openShareScorecardModal('${m.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                <i class="fa-solid fa-share-nodes text-emerald-400 mr-1"></i>Share Scorecard
+              </button>
+              <button onclick="openSummaryPosterModal('${m.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                <i class="fa-solid fa-camera text-amber-400 mr-1"></i>Summary Screenshot
+              </button>
+            </div>
+            <button onclick="openStadiumQrModal('${m.id}')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">
+              <i class="fa-solid fa-qrcode mr-1"></i>Stadium QR
+            </button>
+          </div>
+        </div>
+
+        <!-- LIVE STADIUM AUDIENCE & CROWD CHEERS -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div class="text-xs">
+            <span class="font-extrabold text-slate-900"><i class="fa-solid fa-people-group text-amber-600 mr-1.5"></i>Live Stadium Crowd (${crowd.count.toLocaleString()})</span>
+            ${isStadiumQrSession ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Stand QR Checked-In</span>' : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[['👏','Clap'],['🔥','Sixer!'],['🏏','Howzat!'],['🎺','KCL Roar']].map(([em, lbl]) => `
+              <button onclick="postCrowdCheer('${m.id}','${em}','${lbl}')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-amber-100 text-xs font-bold transition">${em} ${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        ${crowd.cheers.length ? `
+          <div class="flex gap-1.5 overflow-x-auto hide-scroll">
+            ${crowd.cheers.slice(0, 5).map(c => `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 shrink-0">${c.emoji} ${c.label} • ${c.time}</span>`).join('')}
+          </div>` : ''}
+
+        <!-- CREASE BATTERS & CURRENT BOWLER -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden text-xs sm:text-sm">
+          <table class="w-full text-left tabular">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-400 border-b">
+                <th class="py-2.5 px-4">Batter</th><th class="px-2 text-right">R</th><th class="px-2 text-right">B</th><th class="px-2 text-right">4s</th><th class="px-2 text-right">6s</th><th class="px-4 text-right">SR</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="bg-emerald-50/50">
+                <td class="py-2.5 px-4 font-extrabold text-slate-900">${esc(sObj.name)} <span class="text-emerald-600">*</span></td>
+                <td class="px-2 text-right font-mono font-extrabold">${sObj.runs}</td>
+                <td class="px-2 text-right font-mono">${sObj.balls}</td>
+                <td class="px-2 text-right font-mono">${sObj.fours}</td>
+                <td class="px-2 text-right font-mono">${sObj.sixes}</td>
+                <td class="px-4 text-right font-mono">${strikeRate(sObj.runs, sObj.balls)}</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-4 font-bold text-slate-700">${esc(nsObj.name)}</td>
+                <td class="px-2 text-right font-mono font-extrabold">${nsObj.runs}</td>
+                <td class="px-2 text-right font-mono">${nsObj.balls}</td>
+                <td class="px-2 text-right font-mono">${nsObj.fours}</td>
+                <td class="px-2 text-right font-mono">${nsObj.sixes}</td>
+                <td class="px-4 text-right font-mono">${strikeRate(nsObj.runs, nsObj.balls)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 flex justify-between items-center text-xs">
+            <span class="font-extrabold text-indigo-950"><i class="fa-solid fa-baseball text-indigo-600 mr-1.5"></i>${esc(bwObj.name)}</span>
+            <span class="font-mono font-bold text-slate-700">O: ${oversText(bwObj.legalBalls)} • M: ${bwObj.maidens} • R: ${bwObj.runs} • <strong class="text-rose-600">W: ${bwObj.wickets}</strong></span>
+          </div>
+        </div>
+
+        <!-- RECENT DELIVERIES -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-4 flex items-center gap-2 overflow-x-auto hide-scroll shadow-xs">
+          <span class="text-[11px] font-extrabold uppercase text-slate-400 shrink-0">Recent:</span>
+          ${inn.balls.length
+            ? inn.balls.slice(0, 12).map(b => `<span class="w-8 h-8 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${b.wkt ? 'bg-rose-600 text-white' : b.badge === '4' ? 'bg-emerald-600 text-white' : b.badge === '6' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-800'}">${esc(b.badge)}</span>`).join('')
+            : '<span class="text-xs text-slate-400">Waiting for first ball...</span>'}
+        </div>
+      </div>
+
+      <!-- RIGHT: SCORER CONSOLE + LIVE COMMENTARY -->
+      <div class="lg:col-span-5 space-y-4">
+        ${isScorer ? `
+          <div class="bg-white rounded-3xl border-2 border-emerald-500/40 shadow-lg overflow-hidden">
+            <div class="bg-emerald-950 text-white px-4 py-2.5 flex justify-between items-center">
+              <span class="text-xs font-extrabold tracking-wide">LIVE SCORER KEYPAD</span>
+              <div class="flex gap-1.5">
+                <button onclick="openRenameActiveModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 text-[11px] font-bold">Edit Names</button>
+                <button onclick="undoPreviousBall('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-extrabold">Undo</button>
+              </div>
+            </div>
+            <div class="p-4 space-y-3">
+              ${inn.freeHit ? `<div class="py-1.5 rounded-xl bg-amber-400 text-slate-950 text-center text-xs font-extrabold">FREE HIT DELIVERY!</div>` : ''}
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="rotateBatters('${m.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-extrabold text-xs">⇄ Swap Strike</button>
+ 
