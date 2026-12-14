@@ -23,7 +23,7 @@
 
   <!-- HEADER -->
   <header class="sticky top-0 z-40 bg-[#060B16] text-white border-b border-slate-800 shadow-lg">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 h-15 py-2.5 flex items-center justify-between gap-2">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
       <div onclick="setTab('live')" class="flex items-center gap-2.5 cursor-pointer min-w-0">
         <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold shrink-0">
           <i class="fa-solid fa-trophy"></i>
@@ -34,7 +34,8 @@
             <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-extrabold">KCL</span>
           </div>
           <p class="text-[11px] text-slate-400 flex items-center gap-1.5 truncate">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> Live Match Center &amp; Scorer
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+            <span id="syncStatusTxt">Live Broadcast &amp; Scorer Hub</span>
           </p>
         </div>
       </div>
@@ -53,12 +54,17 @@
     <!-- SCORER BAR -->
     <div id="scorerBar" class="hidden bg-emerald-950 border-t border-emerald-700/40 px-3 sm:px-5 py-2">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="font-extrabold text-emerald-300"><i class="fa-solid fa-shield-halved mr-1"></i>SCORER MODE ACTIVE</span>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-emerald-300"><i class="fa-solid fa-tower-broadcast mr-1"></i>SCORER LIVE</span>
+          <button onclick="copyText(db.room,'Live Code copied!')" class="px-2 py-0.5 rounded-lg bg-black/30 border border-emerald-500/30 mono text-[11px] text-amber-300 font-bold" title="Share this 6-digit code or Stadium QR with viewers">
+            Code: <span id="roomCodeBadge"></span> <i class="fa-regular fa-copy ml-1"></i>
+          </button>
+        </div>
         <div class="flex flex-wrap gap-1.5">
           <button onclick="openEventWizard()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">+ Start Match / Series / Tournament</button>
           <button id="addFxBtn" onclick="openAddFixture()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 text-amber-300 font-bold">+ Fixture</button>
           <button onclick="openChangePin()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold" title="Change PIN"><i class="fa-solid fa-key"></i></button>
-          <button onclick="resetAllData()" class="px-2.5 py-1.5 rounded-xl bg-rose-900 text-rose-200 font-bold" title="Reset All"><i class="fa-solid fa-trash"></i></button>
+          <button onclick="openResetConfirm()" class="px-2.5 py-1.5 rounded-xl bg-rose-900 text-rose-200 font-bold" title="Reset All"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
     </div>
@@ -81,7 +87,7 @@
   <main id="mainView" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5"></main>
 
   <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500">
-    <strong>Kotmara Cricket League (KCL)</strong> • Live Scoring, ICC NRR Points Table &amp; Stadium QR
+    <strong>Kotmara Cricket League (KCL)</strong> • Real-Time Live Scoring, ICC NRR Standings &amp; Stadium QR
   </footer>
 
   <!-- TOAST & MODAL -->
@@ -91,11 +97,15 @@
   </div>
 
 <script>
-const DB_KEY = 'kcl_v4_db', AUTH_KEY = 'kcl_v4_auth', USER_KEY = 'kcl_v4_user';
-let db = { events: [], matches: [], evId: null, mId: null, tab: 'live', fxFilter: 'all', scInn: 0, pin: '2006', crowd: {} };
+const DB_KEY = 'kcl_v6_db', AUTH_KEY = 'kcl_v6_auth', USER_KEY = 'kcl_v6_user';
+const genRoom = () => String(Math.floor(100000 + Math.random() * 900000));
+let db = { room: genRoom(), rev: 0, events: [], matches: [], evId: null, mId: null, tab: 'live', fxFilter: 'all', scInn: 0, pin: '2006', crowd: {} };
 let scorer = sessionStorage.getItem(AUTH_KEY) === '1';
 let profile = null;
 let stadiumCheckedIn = false;
+let liveStream = null;
+let pushTimer = null;
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('kcl_live_channel') : null;
 
 const uid = p => `${p}_${Date.now()}_${Math.random().toString(36).slice(2,5)}`;
 const esc = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -105,7 +115,110 @@ const ovStr = b => `${Math.floor(b/6)}.${b%6}`;
 const rrStr = (r,b) => b > 0 ? ((r*6)/b).toFixed(2) : '0.00';
 const srStr = (r,b) => b > 0 ? ((r/b)*100).toFixed(1) : '0.0';
 
-function save() { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e){} }
+/* ==========================================================================
+   REAL-TIME CROSS-DEVICE BROADCAST SYNC (SCORER -> ALL VIEWERS)
+   ========================================================================== */
+function save(broadcast = true) {
+  if (broadcast) db.rev = Date.now();
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e){}
+  if (broadcast && bc) { try { bc.postMessage(db); } catch(e){} }
+  if (broadcast && scorer && db.room) {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => pushStateToCloud(), 220);
+  }
+}
+
+function buildBroadcastPacket() {
+  return {
+    room: db.room,
+    rev: db.rev,
+    events: db.events,
+    matches: db.matches.map(m => ({ ...m, undo: [] })),
+    evId: db.evId,
+    mId: db.mId,
+    crowd: db.crowd
+  };
+}
+
+async function pushStateToCloud() {
+  if (!db.room) return;
+  try {
+    const payload = JSON.stringify(buildBroadcastPacket());
+    await fetch(`https://ntfy.sh/kcl_live_room_${db.room}`, {
+      method: 'POST',
+      headers: { 'Title': 'kcl_sync' },
+      body: payload
+    });
+    const el = document.getElementById('syncStatusTxt');
+    if (el) el.textContent = `Broadcasting Live • Code ${db.room}`;
+  } catch (e) {}
+}
+
+function applyIncomingBroadcast(incoming) {
+  if (!incoming || !incoming.room || incoming.room !== db.room) return;
+  if ((incoming.rev || 0) <= (db.rev || 0)) return;
+  const keepTab = db.tab, keepFx = db.fxFilter, keepSc = db.scInn, keepPin = db.pin;
+  db = {
+    ...db,
+    rev: incoming.rev,
+    events: Array.isArray(incoming.events) ? incoming.events : [],
+    matches: Array.isArray(incoming.matches) ? incoming.matches : [],
+    evId: incoming.evId || db.evId,
+    mId: incoming.mId || db.mId,
+    crowd: incoming.crowd || db.crowd,
+    tab: keepTab,
+    fxFilter: keepFx,
+    scInn: keepSc,
+    pin: keepPin
+  };
+  syncSelection();
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e){}
+  const el = document.getElementById('syncStatusTxt');
+  if (el) el.textContent = `Synced Live • Room ${db.room}`;
+  render();
+}
+
+function connectLiveRoom(roomCode, forceFetch = true) {
+  if (!roomCode) return;
+  db.room = clean(roomCode);
+  if (liveStream) { try { liveStream.close(); } catch(e){} liveStream = null; }
+  if (forceFetch) {
+    fetch(`https://ntfy.sh/kcl_live_room_${db.room}/json?poll=1&since=12h`)
+      .then(r => r.text())
+      .then(txt => {
+        const lines = txt.trim().split('\n').filter(Boolean);
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try {
+            const env = JSON.parse(lines[i]);
+            if (env && env.message) {
+              const data = JSON.parse(env.message);
+              if (data && data.room === db.room) { applyIncomingBroadcast(data); break; }
+            }
+          } catch(err){}
+        }
+      }).catch(()=>{});
+  }
+  try {
+    liveStream = new EventSource(`https://ntfy.sh/kcl_live_room_${db.room}/sse`);
+    liveStream.onmessage = ev => {
+      try {
+        const env = JSON.parse(ev.data);
+        if (env && env.message) applyIncomingBroadcast(JSON.parse(env.message));
+      } catch(err){}
+    };
+  } catch(e){}
+}
+
+if (bc) {
+  bc.onmessage = e => { if (e.data) applyIncomingBroadcast(e.data); };
+}
+
+window.addEventListener('storage', e => {
+  if (e.key === DB_KEY && e.newValue) {
+    try { applyIncomingBroadcast(JSON.parse(e.newValue)); } catch(err){}
+  }
+});
+
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY);
@@ -113,8 +226,16 @@ function load() {
     const u = localStorage.getItem(USER_KEY);
     if (u) profile = JSON.parse(u);
   } catch(e){}
-  syncSelection();
+
   const q = new URLSearchParams(location.search);
+  const qRoom = q.get('room');
+  if (qRoom && qRoom !== db.room) {
+    db.room = clean(qRoom);
+    db.rev = 0;
+    db.events = [];
+    db.matches = [];
+  }
+  syncSelection();
   if (q.get('match')) {
     const m = db.matches.find(x => x.id === q.get('match'));
     if (m) { db.evId = m.eventId; db.mId = m.id; db.tab = m.status === 'completed' ? 'scorecard' : 'live'; }
@@ -124,6 +245,19 @@ function load() {
     const tid = q.get('match') || db.mId || db.matches.find(x => x.status === 'live')?.id;
     if (tid && !sessionStorage.getItem('st_' + tid)) { sessionStorage.setItem('st_' + tid, '1'); addCrowd(tid, false); }
   }
+  connectLiveRoom(db.room, !scorer || Boolean(qRoom));
+}
+
+function joinViewerRoom(e) {
+  e.preventDefault();
+  const code = clean(document.getElementById('joinRoomInp').value);
+  if (!/^\d{6}$/.test(code)) return toast('Enter 6-digit Live Match Code', 'err');
+  db.room = code;
+  db.rev = 0;
+  save(false);
+  connectLiveRoom(code, true);
+  toast(`Connected to Live Room ${code}`);
+  render();
 }
 
 function syncSelection() {
@@ -135,12 +269,6 @@ function syncSelection() {
     db.mId = m ? m.id : null;
   }
 }
-
-window.addEventListener('storage', e => {
-  if (e.key === DB_KEY && e.newValue) {
-    try { db = { ...JSON.parse(e.newValue), tab: db.tab, fxFilter: db.fxFilter, scInn: db.scInn }; syncSelection(); render(); } catch(err){}
-  }
-});
 
 function toast(msg, type = 'ok') {
   const el = document.createElement('div');
@@ -221,7 +349,9 @@ function openLoginModal() {
 function checkPin(e) {
   e.preventDefault();
   if (document.getElementById('pinBox').value.trim() === db.pin) {
-    scorer = true; sessionStorage.setItem(AUTH_KEY, '1'); closeModal(); toast('Scorer Mode Enabled'); render();
+    scorer = true; sessionStorage.setItem(AUTH_KEY, '1'); closeModal();
+    if (db.matches.length) pushStateToCloud();
+    toast('Scorer Mode Enabled'); render();
   } else {
     document.getElementById('pinErr').classList.remove('hidden');
   }
@@ -232,7 +362,7 @@ function logoutScorer() { scorer = false; sessionStorage.removeItem(AUTH_KEY); t
 function openChangePin() {
   openModal(`
     <div class="p-6 space-y-3">
-      <h3 class="font-extrabold">Change Scorer PIN</h3>
+      <div class="flex justify-between items-center"><h3 class="font-extrabold">Change Scorer PIN</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
       <input id="newPinVal" type="text" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" class="w-full text-center mono text-xl tracking-[0.5em] py-2.5 rounded-xl border" />
       <button onclick="saveNewPin()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Save PIN</button>
     </div>
@@ -241,14 +371,25 @@ function openChangePin() {
 function saveNewPin() {
   const v = document.getElementById('newPinVal').value.trim();
   if (!/^\d{4}$/.test(v)) return toast('Enter 4 digits', 'err');
-  db.pin = v; save(); closeModal(); toast('PIN updated');
+  db.pin = v; save(false); closeModal(); toast('PIN updated');
 }
 
+function openResetConfirm() {
+  openModal(`
+    <div class="p-6 space-y-3">
+      <h3 class="font-extrabold text-slate-900">Reset All KCL Data?</h3>
+      <p class="text-xs text-slate-500">This deletes all matches, tournaments, and standings so viewers see a fresh start.</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal()" class="flex-1 py-2 rounded-xl border text-xs font-bold">Cancel</button>
+        <button onclick="resetAllData()" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Reset All</button>
+      </div>
+    </div>
+  `, 'max-w-xs');
+}
 function resetAllData() {
-  if (!confirm('Delete all KCL matches, tournaments & standings?')) return;
   const p = db.pin;
-  db = { events: [], matches: [], evId: null, mId: null, tab: 'live', fxFilter: 'all', scInn: 0, pin: p, crowd: {} };
-  save(); render(); toast('All KCL data reset');
+  db = { room: genRoom(), rev: Date.now(), events: [], matches: [], evId: null, mId: null, tab: 'live', fxFilter: 'all', scInn: 0, pin: p, crowd: {} };
+  save(); connectLiveRoom(db.room, false); closeModal(); render(); toast('All KCL data reset');
 }
 
 /* EVENT CREATION WIZARD */
@@ -288,11 +429,11 @@ function renderWizard() {
         <!-- TWO PLAYER ENTRY MODES -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="draft.rosterMode='dynamic';renderWizard()" class="p-2.5 rounded-xl border-2 text-left ${draft.rosterMode==='dynamic'?'border-emerald-600 bg-emerald-50':'border-slate-200'}">
-            <div class="text-xs font-extrabold">Ask Live On-the-Fly</div>
+            <div class="text-xs font-extrabold">1. Ask Live On-the-Fly</div>
             <div class="text-[10px] text-slate-500">Enter striker, non-striker, bowler &amp; catcher as they come</div>
           </button>
           <button type="button" onclick="draft.rosterMode='full';renderWizard()" class="p-2.5 rounded-xl border-2 text-left ${draft.rosterMode==='full'?'border-emerald-600 bg-emerald-50':'border-slate-200'}">
-            <div class="text-xs font-extrabold">Fill All Players Now</div>
+            <div class="text-xs font-extrabold">2. Fill All Players Now</div>
             <div class="text-[10px] text-slate-500">Enter full ${draft.pps}-player squad upfront</div>
           </button>
         </div>
@@ -346,7 +487,7 @@ function openAddFixture() {
   const ev = db.events.find(e => e.id === db.evId); if (!ev) return;
   openModal(`
     <div class="p-6 space-y-3">
-      <h3 class="font-extrabold">Add Fixture (${esc(ev.name)})</h3>
+      <div class="flex justify-between items-center"><h3 class="font-extrabold">Add Fixture (${esc(ev.name)})</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
       <input id="fxStage" type="text" value="Final / Knockout" class="w-full text-xs font-bold px-3 py-2 rounded-xl border" />
       <div class="grid grid-cols-2 gap-2">
         <select id="fxA" class="text-xs font-bold px-2 py-2 rounded-xl border bg-white">${ev.teams.map((t,i)=>`<option value="${t.id}" ${i===0?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
@@ -433,7 +574,7 @@ function beginMatch(e) {
   inn.bowler = getBowler(inn, m.eventId, bw).name;
   m.status = 'live'; m.innings = [inn]; m.curInn = 0; m.undo = [];
   db.evId = m.eventId; db.mId = m.id; db.tab = 'live';
-  save(); closeModal(); render(); toast('Match is LIVE!');
+  save(); closeModal(); render(); toast(`Match LIVE! Share Code ${db.room} or Stadium QR`);
 }
 
 /* BALL-BY-BALL SCORING */
@@ -450,6 +591,30 @@ function undoBall(mId) {
 function swapStrike(mId) {
   const m = db.matches.find(x => x.id === mId), inn = m.innings[m.curInn];
   [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker]; save(); render();
+}
+
+function openEditPlayers(mId) {
+  const m = db.matches.find(x => x.id === mId), inn = m.innings[m.curInn];
+  openModal(`
+    <div class="p-5 space-y-3">
+      <div class="flex justify-between items-center"><h3 class="font-extrabold">Edit Crease Player Names</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+      <form onsubmit="saveEditPlayers(event,'${mId}')" class="space-y-2.5">
+        <input id="edStr" type="text" required value="${esc(inn.striker)}" class="w-full text-xs font-bold px-3 py-2 rounded-xl border" />
+        <input id="edNStr" type="text" required value="${esc(inn.nonStriker)}" class="w-full text-xs font-bold px-3 py-2 rounded-xl border" />
+        <input id="edBwl" type="text" required value="${esc(inn.bowler)}" class="w-full text-xs font-bold px-3 py-2 rounded-xl border" />
+        <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Update Names</button>
+      </form>
+    </div>
+  `, 'max-w-xs');
+}
+function saveEditPlayers(e, mId) {
+  e.preventDefault();
+  const m = db.matches.find(x => x.id === mId), inn = m.innings[m.curInn];
+  const s = clean(document.getElementById('edStr').value), ns = clean(document.getElementById('edNStr').value), bw = clean(document.getElementById('edBwl').value);
+  const b1 = inn.batters.find(b => b.name === inn.striker); if (b1 && s) { b1.name = addSquadPlayer(m.eventId, inn.battingTeamId, s); inn.striker = b1.name; }
+  const b2 = inn.batters.find(b => b.name === inn.nonStriker); if (b2 && ns) { b2.name = addSquadPlayer(m.eventId, inn.battingTeamId, ns); inn.nonStriker = b2.name; }
+  const w1 = inn.bowlers.find(w => w.name === inn.bowler); if (w1 && bw) { w1.name = addSquadPlayer(m.eventId, inn.bowlingTeamId, bw); inn.bowler = w1.name; }
+  save(); closeModal(); render();
 }
 
 function addRuns(mId, r) {
@@ -574,18 +739,18 @@ function afterBall(m, inn, bw, legal) {
   if (legal && inn.legalBalls > 0 && inn.legalBalls % 6 === 0) {
     if (bw.overRuns === 0) bw.maidens++; bw.overRuns = 0; inn.lastBowler = bw.name;
     [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
-    save(); render(); openBowlerModal(m.id, false); return;
+    save(); render(); openBowlerModal(m.id); return;
   }
   save(); render();
 }
 
-function openBowlerModal(mId, midOver) {
+function openBowlerModal(mId) {
   const m = db.matches.find(x => x.id === mId), inn = m.innings[m.curInn];
   const bowlT = getTeam(m.eventId, inn.bowlingTeamId);
   const list = Array.from(new Set([...inn.bowlers.map(b => b.name), ...bowlT.squad]));
   openModal(`
     <div class="p-5 space-y-3">
-      <h3 class="font-extrabold">Who came to bowl?</h3>
+      <div class="flex justify-between items-center"><h3 class="font-extrabold">Who came to bowl?</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
       <form onsubmit="setBowler(event,'${mId}')" class="space-y-2.5">
         <input id="bwlInp" type="text" required placeholder="Enter bowler name..." class="w-full text-xs font-bold px-3 py-2 rounded-xl border" />
         <div class="flex flex-wrap gap-1">${list.map(p => `<button type="button" onclick="document.getElementById('bwlInp').value='${esc(p)}'" class="px-2 py-1 rounded-lg border text-xs font-bold">${esc(p)}</button>`).join('')}</div>
@@ -644,7 +809,7 @@ function finishMatch(m) {
   m.status = 'completed'; save(); render(); toast(m.result);
 }
 
-/* NRR POINTS TABLE & LEADERBOARDS */
+/* NRR POINTS TABLE */
 function getStandings(evId) {
   const ev = db.events.find(e => e.id === evId); if (!ev) return [];
   const map = {};
@@ -678,7 +843,7 @@ function cheerCrowd(mId, em, lbl) {
   const c = getCrowd(m); c.cheers.unshift(`${em} ${lbl}`); if (c.cheers.length > 6) c.cheers.pop();
   save(); render();
 }
-const matchLink = id => `${location.href.split('?')[0].split('#')[0]}${id ? `?match=${id}&stadium=1` : '?stadium=1'}`;
+const matchLink = id => `${location.href.split('?')[0].split('#')[0]}?room=${db.room}${id ? `&match=${id}&stadium=1` : '&stadium=1'}`;
 
 function shareScorecard(mId) {
   const m = db.matches.find(x => x.id === mId), ev = db.events.find(e => e.id === m.eventId);
@@ -687,7 +852,7 @@ function shareScorecard(mId) {
     `🏆 ${ev?.name || 'KCL'} • ${m.stage}`,
     ...m.innings.map((i, idx) => `\n*${idx+1}${idx?'nd':'st'} Inn (${getTeam(m.eventId,i.battingTeamId).name}):* ${i.runs}/${i.wickets} (${ovStr(i.legalBalls)}/${m.overs} Ov)`),
     m.result ? `\n🏅 *${m.result}*` : '',
-    `\n📲 Live Score: ${matchLink(m.id)}`
+    `\n📲 Watch Live (Code ${db.room}): ${matchLink(m.id)}`
   ].filter(Boolean).join('\n');
 
   openModal(`
@@ -726,7 +891,7 @@ function openSummaryScreenshot(mId) {
     ctx.fillStyle = '#FFF'; ctx.font = 'bold 30px sans-serif';
     ctx.fillText(`${getTeam(m.eventId,m.teamAId).name} vs ${getTeam(m.eventId,m.teamBId).name}`, 50, 130);
     let y = 180;
-    m.innings.forEach((inn, i) => {
+    m.innings.forEach((inn) => {
       ctx.fillStyle = '#1E293B'; ctx.fillRect(50, y, 700, 240);
       ctx.fillStyle = '#34D399'; ctx.font = 'bold 24px sans-serif';
       ctx.fillText(`${getTeam(m.eventId,inn.battingTeamId).name}: ${inn.runs}/${inn.wickets} (${ovStr(inn.legalBalls)} Ov)`, 75, y+48);
@@ -754,10 +919,10 @@ function openStadiumQr(mId = null) {
       <div class="hero-bg text-white rounded-3xl p-5 border-2 border-amber-400 space-y-3">
         <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">STADIUM STANDS LIVE DISPLAY</span>
         <h4 class="font-extrabold text-sm">${m ? `${esc(getTeam(m.eventId,m.teamAId).name)} vs ${esc(getTeam(m.eventId,m.teamBId).name)}` : 'KOTMARA CRICKET LEAGUE'}</h4>
-        <p class="text-xs text-emerald-300">Scan QR from stadium stands for live ball-by-ball score</p>
+        <p class="text-xs text-emerald-300">Scan QR from stadium stands or enter Live Code <strong class="mono text-amber-300">${db.room}</strong></p>
         <div class="inline-block bg-white p-3 rounded-2xl border-4 border-amber-400"><canvas id="stQr" width="190" height="190"></canvas></div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button onclick="copyText('${esc(url)}','Stand link copied!')" class="py-2 rounded-xl bg-white/15 text-xs font-extrabold">Copy Link</button>
+          <button onclick="copyText('${esc(url)}','Live Stadium Link copied!')" class="py-2 rounded-xl bg-white/15 text-xs font-extrabold">Copy Live Link</button>
           ${m ? `<button onclick="addCrowd('${m.id}',true);closeModal()" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Simulate Scan</button>` : `<button onclick="dlCvs('stQr','KCL-Stand-QR.png')" class="py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">Download QR</button>`}
         </div>
       </div>
@@ -775,14 +940,16 @@ function saveProfile(e) {
 
 /* RENDER ENGINE */
 function setTab(t) { db.tab = t; render(); }
-function pickEvent(id) { db.evId = id; syncSelection(); save(); render(); }
-function openMatch(id, tab) { db.mId = id; const m = db.matches.find(x=>x.id===id); if(m) db.evId = m.eventId; if(tab) db.tab = tab; save(); render(); }
+function pickEvent(id) { db.evId = id; syncSelection(); save(false); render(); }
+function openMatch(id, tab) { db.mId = id; const m = db.matches.find(x=>x.id===id); if(m) db.evId = m.eventId; if(tab) db.tab = tab; save(false); render(); }
 
 function render() {
   const uBtn = document.getElementById('topUserBtn');
   if (profile) { uBtn.classList.remove('hidden'); document.getElementById('topUserName').textContent = profile.name; } else uBtn.classList.add('hidden');
 
   document.getElementById('scorerBar').classList.toggle('hidden', !scorer);
+  const rc = document.getElementById('roomCodeBadge');
+  if (rc) rc.textContent = db.room;
   document.getElementById('addFxBtn').classList.toggle('hidden', !db.events.length);
   document.getElementById('authBtnArea').innerHTML = scorer
     ? `<button onclick="logoutScorer()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Exit Scorer</button>`
@@ -825,19 +992,24 @@ function render() {
 
 function emptyBox(title, desc) {
   return `
-    <div class="bg-white rounded-3xl border p-8 text-center max-w-md mx-auto my-4 space-y-3 shadow-xs">
+    <div class="bg-white rounded-3xl border p-7 sm:p-8 text-center max-w-md mx-auto my-4 space-y-3.5 shadow-xs">
       <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center mx-auto"><i class="fa-solid fa-trophy"></i></div>
       <h2 class="text-lg font-extrabold">${esc(title)}</h2>
       <p class="text-xs text-slate-500">${esc(desc)}</p>
-      ${scorer ? `<button onclick="openEventWizard()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Start Match / Tournament</button>`
-               : `<button onclick="setTab('profile')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Make Player Profile</button>`}
+      ${scorer
+        ? `<button onclick="openEventWizard()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Start Match / Tournament</button>`
+        : `<form onsubmit="joinViewerRoom(event)" class="pt-1 flex gap-1.5 max-w-xs mx-auto">
+            <input id="joinRoomInp" type="text" inputmode="numeric" maxlength="6" placeholder="6-Digit Live Code" class="flex-1 text-center mono text-xs font-extrabold px-3 py-2 rounded-xl border border-slate-300" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Watch</button>
+          </form>
+          <div class="pt-1"><button onclick="setTab('profile')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Make Player Profile</button></div>`}
     </div>
   `;
 }
 
 function viewLive() {
   const m = db.matches.find(x => x.id === db.mId && x.status === 'live') || db.matches.find(x => x.status === 'live');
-  if (!m) return emptyBox('No Live Match Started Yet', 'Nothing is active for viewers right now. Scores appear live once a KCL scorer starts a match.');
+  if (!m) return emptyBox('No Live Match Started Yet', 'Nothing is active for viewers right now. Scan the Stadium QR or enter the 6-digit Live Code when a match starts.');
   const inn = m.innings[m.curInn], bt = getTeam(m.eventId, inn.battingTeamId), bwt = getTeam(m.eventId, inn.bowlingTeamId);
   const s = inn.batters.find(b => b.name === inn.striker) || { name: inn.striker, runs:0, balls:0, fours:0, sixes:0 };
   const ns = inn.batters.find(b => b.name === inn.nonStriker) || { name: inn.nonStriker, runs:0, balls:0, fours:0, sixes:0 };
@@ -868,6 +1040,7 @@ function viewLive() {
           <span class="font-extrabold">Live Audience (${crowd.count}) ${stadiumCheckedIn?'<span class="text-emerald-600">• Stand QR</span>':''}</span>
           <div class="flex gap-1">${[['👏','Clap'],['🔥','Sixer'],['🏏','Howzat']].map(([e,l])=>`<button onclick="cheerCrowd('${m.id}','${e}','${l}')" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold">${e} ${l}</button>`).join('')}</div>
         </div>
+        ${crowd.cheers.length ? `<div class="flex gap-1.5 overflow-x-auto hide-scroll">${crowd.cheers.map(c=>`<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 shrink-0">${esc(c)}</span>`).join('')}</div>` : ''}
 
         <div class="bg-white rounded-2xl border overflow-hidden text-xs">
           <table class="w-full text-left mono">
@@ -889,12 +1062,15 @@ function viewLive() {
           <div class="bg-white rounded-3xl border-2 border-emerald-500/40 p-4 space-y-2.5 shadow">
             <div class="flex justify-between items-center text-xs font-extrabold">
               <span class="text-emerald-800">SCORER KEYPAD</span>
-              <button onclick="undoBall('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">Undo Ball</button>
+              <div class="flex gap-1.5">
+                <button onclick="openEditPlayers('${m.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700">Edit Names</button>
+                <button onclick="undoBall('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">Undo</button>
+              </div>
             </div>
             ${inn.freeHit ? '<div class="py-1 rounded-lg bg-amber-400 text-center text-xs font-extrabold">FREE HIT</div>' : ''}
             <div class="grid grid-cols-2 gap-1.5">
               <button onclick="swapStrike('${m.id}')" class="py-1.5 rounded-xl bg-slate-100 text-xs font-extrabold">⇄ Swap Strike</button>
-              <button onclick="openBowlerModal('${m.id}',true)" class="py-1.5 rounded-xl bg-slate-100 text-xs font-extrabold">⚾ Change Bowler</button>
+              <button onclick="openBowlerModal('${m.id}')" class="py-1.5 rounded-xl bg-slate-100 text-xs font-extrabold">⚾ Change Bowler</button>
             </div>
             <div class="grid grid-cols-6 gap-1.5">
               ${[0,1,2,3,4,6].map(r=>`<button onclick="addRuns('${m.id}',${r})" class="py-3 rounded-xl mono font-extrabold text-sm ${r===4?'bg-emerald-600 text-white':r===6?'bg-amber-400':'bg-slate-900 text-white'}">${r}</button>`).join('')}
